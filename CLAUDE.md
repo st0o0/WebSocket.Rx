@@ -21,6 +21,6 @@
 | OpenTelemetry | `dotnet-skills:opentelementry-dotnet-instrumentation` |
 | Code simplification | `code-simplifier` agent |
 | Security review | `security-review` skill |
-| Slopwatch quality gate | `slopwatch` skill |
+| Slopwatch quality gate | `dotnet-skills:slopwatch` skill |
 | Code review | `code-review` skill |
 

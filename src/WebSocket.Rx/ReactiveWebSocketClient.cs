@@ -12,31 +12,31 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
 {
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private readonly SemaphoreSlim _disposeLock = new(1, 1);
-    protected int DisposedValue;
+    protected internal int DisposedValue;
 
-    protected readonly RecyclableMemoryStreamManager MemoryStreamManager;
-    protected CancellationTokenSource? MainCts;
-    protected CancellationTokenSource? ReconnectCts;
+    protected internal readonly RecyclableMemoryStreamManager MemoryStreamManager;
+    protected internal CancellationTokenSource? MainCts;
+    protected internal CancellationTokenSource? ReconnectCts;
     internal readonly AsyncLock ConnectionLock = new();
 
-    protected volatile bool IsReconnecting;
+    protected internal volatile bool IsReconnecting;
     private readonly object _reconnectGate = new();
     private bool _reconnectRequested;
     private volatile bool _isStarted;
     private volatile bool _isRunning;
 
-    protected readonly Subject<Message> MessageReceivedSource = new();
-    protected readonly Subject<Connected> ConnectionHappenedSource = new();
-    protected readonly Subject<Disconnected> DisconnectionHappenedSource = new();
-    protected readonly Subject<ErrorOccurred> ErrorOccurredSource = new();
+    protected internal readonly Subject<Message> MessageReceivedSource = new();
+    protected internal readonly Subject<Connected> ConnectionHappenedSource = new();
+    protected internal readonly Subject<Disconnected> DisconnectionHappenedSource = new();
+    protected internal readonly Subject<ErrorOccurred> ErrorOccurredSource = new();
 
     internal ChannelWriter<Payload> SendWriter => SendChannel.Writer;
 
     internal Channel<Payload> SendChannel =
         Channel.CreateUnbounded<Payload>(new UnboundedChannelOptions { SingleReader = true });
 
-    protected Task? SendLoopTask;
-    protected Task? ReceiveLoopTask;
+    protected internal Task? SendLoopTask;
+    protected internal Task? ReceiveLoopTask;
 
     public ReactiveWebSocketClient(Uri url, RecyclableMemoryStreamManager? memoryStreamManager = null)
     {

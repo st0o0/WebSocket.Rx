@@ -1,0 +1,384 @@
+#nullable enable
+const WebSocket.Rx.Headers.IdHeader = "X-ID" -> string!
+override sealed WebSocket.Rx.ServerErrorOccurred.Equals(WebSocket.Rx.ErrorOccurred? other) -> bool
+override WebSocket.Rx.ClientConnected.Equals(object? obj) -> bool
+override WebSocket.Rx.ClientConnected.GetHashCode() -> int
+override WebSocket.Rx.ClientConnected.ToString() -> string!
+override WebSocket.Rx.ClientDisconnected.Equals(object? obj) -> bool
+override WebSocket.Rx.ClientDisconnected.GetHashCode() -> int
+override WebSocket.Rx.ClientDisconnected.ToString() -> string!
+override WebSocket.Rx.Connected.Equals(object? obj) -> bool
+override WebSocket.Rx.Connected.GetHashCode() -> int
+override WebSocket.Rx.Connected.ToString() -> string!
+override WebSocket.Rx.Disconnected.Equals(object? obj) -> bool
+override WebSocket.Rx.Disconnected.GetHashCode() -> int
+override WebSocket.Rx.Disconnected.ToString() -> string!
+override WebSocket.Rx.ErrorOccurred.Equals(object? obj) -> bool
+override WebSocket.Rx.ErrorOccurred.GetHashCode() -> int
+override WebSocket.Rx.ErrorOccurred.ToString() -> string!
+override WebSocket.Rx.Message.Equals(object? obj) -> bool
+override WebSocket.Rx.Message.GetHashCode() -> int
+override WebSocket.Rx.Message.ToString() -> string!
+override WebSocket.Rx.Metadata.Equals(object? obj) -> bool
+override WebSocket.Rx.Metadata.GetHashCode() -> int
+override WebSocket.Rx.Metadata.ToString() -> string!
+override WebSocket.Rx.ServerErrorOccurred.<Clone>$() -> WebSocket.Rx.ServerErrorOccurred!
+override WebSocket.Rx.ServerErrorOccurred.EqualityContract.get -> System.Type!
+override WebSocket.Rx.ServerErrorOccurred.Equals(object? obj) -> bool
+override WebSocket.Rx.ServerErrorOccurred.GetHashCode() -> int
+override WebSocket.Rx.ServerErrorOccurred.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override WebSocket.Rx.ServerErrorOccurred.ToString() -> string!
+override WebSocket.Rx.ServerMessage.Equals(object? obj) -> bool
+override WebSocket.Rx.ServerMessage.GetHashCode() -> int
+override WebSocket.Rx.ServerMessage.ToString() -> string!
+readonly WebSocket.Rx.ReactiveWebSocketClient.ConnectionHappenedSource -> R3.Subject<WebSocket.Rx.Connected!>!
+readonly WebSocket.Rx.ReactiveWebSocketClient.DisconnectionHappenedSource -> R3.Subject<WebSocket.Rx.Disconnected!>!
+readonly WebSocket.Rx.ReactiveWebSocketClient.ErrorOccurredSource -> R3.Subject<WebSocket.Rx.ErrorOccurred!>!
+readonly WebSocket.Rx.ReactiveWebSocketClient.MemoryStreamManager -> Microsoft.IO.RecyclableMemoryStreamManager!
+readonly WebSocket.Rx.ReactiveWebSocketClient.MessageReceivedSource -> R3.Subject<WebSocket.Rx.Message!>!
+static WebSocket.Rx.ClientConnected.operator !=(WebSocket.Rx.ClientConnected? left, WebSocket.Rx.ClientConnected? right) -> bool
+static WebSocket.Rx.ClientConnected.operator ==(WebSocket.Rx.ClientConnected? left, WebSocket.Rx.ClientConnected? right) -> bool
+static WebSocket.Rx.ClientDisconnected.operator !=(WebSocket.Rx.ClientDisconnected? left, WebSocket.Rx.ClientDisconnected? right) -> bool
+static WebSocket.Rx.ClientDisconnected.operator ==(WebSocket.Rx.ClientDisconnected? left, WebSocket.Rx.ClientDisconnected? right) -> bool
+static WebSocket.Rx.Connected.operator !=(WebSocket.Rx.Connected? left, WebSocket.Rx.Connected? right) -> bool
+static WebSocket.Rx.Connected.operator ==(WebSocket.Rx.Connected? left, WebSocket.Rx.Connected? right) -> bool
+static WebSocket.Rx.Disconnected.operator !=(WebSocket.Rx.Disconnected? left, WebSocket.Rx.Disconnected? right) -> bool
+static WebSocket.Rx.Disconnected.operator ==(WebSocket.Rx.Disconnected? left, WebSocket.Rx.Disconnected? right) -> bool
+static WebSocket.Rx.ErrorOccurred.operator !=(WebSocket.Rx.ErrorOccurred? left, WebSocket.Rx.ErrorOccurred? right) -> bool
+static WebSocket.Rx.ErrorOccurred.operator ==(WebSocket.Rx.ErrorOccurred? left, WebSocket.Rx.ErrorOccurred? right) -> bool
+static WebSocket.Rx.Extensions.BroadcastAsync(this WebSocket.Rx.IReactiveWebSocketServer! server, R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+static WebSocket.Rx.Extensions.BroadcastInstant(this WebSocket.Rx.IReactiveWebSocketServer! server, R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+static WebSocket.Rx.Extensions.Send(this WebSocket.Rx.IReactiveWebSocketClient! client, R3.Observable<WebSocket.Rx.Message!>! messages) -> R3.Observable<bool>!
+static WebSocket.Rx.Extensions.Send(this WebSocket.Rx.IReactiveWebSocketServer! server, R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+static WebSocket.Rx.Extensions.SendInstant(this WebSocket.Rx.IReactiveWebSocketClient! client, R3.Observable<WebSocket.Rx.Message!>! messages) -> R3.Observable<bool>!
+static WebSocket.Rx.Extensions.SendInstant(this WebSocket.Rx.IReactiveWebSocketServer! server, R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+static WebSocket.Rx.Extensions.TryBroadcast(this WebSocket.Rx.IReactiveWebSocketServer! server, R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+static WebSocket.Rx.Extensions.TrySend(this WebSocket.Rx.IReactiveWebSocketClient! client, R3.Observable<WebSocket.Rx.Message!>! messages) -> R3.Observable<bool>!
+static WebSocket.Rx.Extensions.TrySend(this WebSocket.Rx.IReactiveWebSocketServer! server, R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+static WebSocket.Rx.Message.Create(string! message) -> WebSocket.Rx.Message!
+static WebSocket.Rx.Message.Create(System.ReadOnlyMemory<byte> message) -> WebSocket.Rx.Message!
+static WebSocket.Rx.Message.Create(System.ReadOnlyMemory<char> message) -> WebSocket.Rx.Message!
+static WebSocket.Rx.Message.operator !=(WebSocket.Rx.Message? left, WebSocket.Rx.Message? right) -> bool
+static WebSocket.Rx.Message.operator ==(WebSocket.Rx.Message? left, WebSocket.Rx.Message? right) -> bool
+static WebSocket.Rx.Metadata.operator !=(WebSocket.Rx.Metadata? left, WebSocket.Rx.Metadata? right) -> bool
+static WebSocket.Rx.Metadata.operator ==(WebSocket.Rx.Metadata? left, WebSocket.Rx.Metadata? right) -> bool
+static WebSocket.Rx.ServerErrorOccurred.operator !=(WebSocket.Rx.ServerErrorOccurred? left, WebSocket.Rx.ServerErrorOccurred? right) -> bool
+static WebSocket.Rx.ServerErrorOccurred.operator ==(WebSocket.Rx.ServerErrorOccurred? left, WebSocket.Rx.ServerErrorOccurred? right) -> bool
+static WebSocket.Rx.ServerMessage.operator !=(WebSocket.Rx.ServerMessage? left, WebSocket.Rx.ServerMessage? right) -> bool
+static WebSocket.Rx.ServerMessage.operator ==(WebSocket.Rx.ServerMessage? left, WebSocket.Rx.ServerMessage? right) -> bool
+virtual WebSocket.Rx.ClientConnected.<Clone>$() -> WebSocket.Rx.ClientConnected!
+virtual WebSocket.Rx.ClientConnected.EqualityContract.get -> System.Type!
+virtual WebSocket.Rx.ClientConnected.Equals(WebSocket.Rx.ClientConnected? other) -> bool
+virtual WebSocket.Rx.ClientConnected.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual WebSocket.Rx.ClientDisconnected.<Clone>$() -> WebSocket.Rx.ClientDisconnected!
+virtual WebSocket.Rx.ClientDisconnected.EqualityContract.get -> System.Type!
+virtual WebSocket.Rx.ClientDisconnected.Equals(WebSocket.Rx.ClientDisconnected? other) -> bool
+virtual WebSocket.Rx.ClientDisconnected.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual WebSocket.Rx.Connected.<Clone>$() -> WebSocket.Rx.Connected!
+virtual WebSocket.Rx.Connected.EqualityContract.get -> System.Type!
+virtual WebSocket.Rx.Connected.Equals(WebSocket.Rx.Connected? other) -> bool
+virtual WebSocket.Rx.Connected.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual WebSocket.Rx.Disconnected.<Clone>$() -> WebSocket.Rx.Disconnected!
+virtual WebSocket.Rx.Disconnected.EqualityContract.get -> System.Type!
+virtual WebSocket.Rx.Disconnected.Equals(WebSocket.Rx.Disconnected? other) -> bool
+virtual WebSocket.Rx.Disconnected.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual WebSocket.Rx.ErrorOccurred.<Clone>$() -> WebSocket.Rx.ErrorOccurred!
+virtual WebSocket.Rx.ErrorOccurred.EqualityContract.get -> System.Type!
+virtual WebSocket.Rx.ErrorOccurred.Equals(WebSocket.Rx.ErrorOccurred? other) -> bool
+virtual WebSocket.Rx.ErrorOccurred.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual WebSocket.Rx.Message.<Clone>$() -> WebSocket.Rx.Message!
+virtual WebSocket.Rx.Message.EqualityContract.get -> System.Type!
+virtual WebSocket.Rx.Message.Equals(WebSocket.Rx.Message? other) -> bool
+virtual WebSocket.Rx.Message.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual WebSocket.Rx.Metadata.<Clone>$() -> WebSocket.Rx.Metadata!
+virtual WebSocket.Rx.Metadata.EqualityContract.get -> System.Type!
+virtual WebSocket.Rx.Metadata.Equals(WebSocket.Rx.Metadata? other) -> bool
+virtual WebSocket.Rx.Metadata.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual WebSocket.Rx.ReactiveWebSocketClient.Dispose(bool disposing) -> void
+virtual WebSocket.Rx.ReactiveWebSocketClient.DisposeAsyncCore(bool skipFlag = false) -> System.Threading.Tasks.ValueTask
+virtual WebSocket.Rx.ReactiveWebSocketClient.SendAsync(System.ReadOnlyMemory<byte> data, System.Net.WebSockets.WebSocketMessageType type, bool endOfMessage, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+virtual WebSocket.Rx.ReactiveWebSocketServer.Dispose(bool disposing) -> void
+virtual WebSocket.Rx.ReactiveWebSocketServer.DisposeAsyncCore(bool skipFlag = false) -> System.Threading.Tasks.ValueTask
+virtual WebSocket.Rx.ServerErrorOccurred.Equals(WebSocket.Rx.ServerErrorOccurred? other) -> bool
+virtual WebSocket.Rx.ServerMessage.<Clone>$() -> WebSocket.Rx.ServerMessage!
+virtual WebSocket.Rx.ServerMessage.EqualityContract.get -> System.Type!
+virtual WebSocket.Rx.ServerMessage.Equals(WebSocket.Rx.ServerMessage? other) -> bool
+virtual WebSocket.Rx.ServerMessage.PrintMembers(System.Text.StringBuilder! builder) -> bool
+volatile WebSocket.Rx.ReactiveWebSocketClient.IsReconnecting -> bool
+WebSocket.Rx.ClientConnected
+WebSocket.Rx.ClientConnected.ClientConnected(WebSocket.Rx.ClientConnected! original) -> void
+WebSocket.Rx.ClientConnected.ClientConnected(WebSocket.Rx.Metadata! Metadata, WebSocket.Rx.Connected! Event) -> void
+WebSocket.Rx.ClientConnected.Deconstruct(out WebSocket.Rx.Metadata! Metadata, out WebSocket.Rx.Connected! Event) -> void
+WebSocket.Rx.ClientConnected.Event.get -> WebSocket.Rx.Connected!
+WebSocket.Rx.ClientConnected.Event.init -> void
+WebSocket.Rx.ClientConnected.Metadata.get -> WebSocket.Rx.Metadata!
+WebSocket.Rx.ClientConnected.Metadata.init -> void
+WebSocket.Rx.ClientDisconnected
+WebSocket.Rx.ClientDisconnected.ClientDisconnected(WebSocket.Rx.ClientDisconnected! original) -> void
+WebSocket.Rx.ClientDisconnected.ClientDisconnected(WebSocket.Rx.Metadata! Metadata, WebSocket.Rx.Disconnected! Event) -> void
+WebSocket.Rx.ClientDisconnected.Deconstruct(out WebSocket.Rx.Metadata! Metadata, out WebSocket.Rx.Disconnected! Event) -> void
+WebSocket.Rx.ClientDisconnected.Event.get -> WebSocket.Rx.Disconnected!
+WebSocket.Rx.ClientDisconnected.Event.init -> void
+WebSocket.Rx.ClientDisconnected.Metadata.get -> WebSocket.Rx.Metadata!
+WebSocket.Rx.ClientDisconnected.Metadata.init -> void
+WebSocket.Rx.Connected
+WebSocket.Rx.Connected.Connected(WebSocket.Rx.Connected! original) -> void
+WebSocket.Rx.Connected.Connected(WebSocket.Rx.ConnectReason Reason) -> void
+WebSocket.Rx.Connected.Deconstruct(out WebSocket.Rx.ConnectReason Reason) -> void
+WebSocket.Rx.Connected.Reason.get -> WebSocket.Rx.ConnectReason
+WebSocket.Rx.Connected.Reason.init -> void
+WebSocket.Rx.ConnectReason
+WebSocket.Rx.ConnectReason.Initialized = 1 -> WebSocket.Rx.ConnectReason
+WebSocket.Rx.ConnectReason.Reconnected = 2 -> WebSocket.Rx.ConnectReason
+WebSocket.Rx.ConnectReason.Undefined = 0 -> WebSocket.Rx.ConnectReason
+WebSocket.Rx.Disconnected
+WebSocket.Rx.Disconnected.CancelClosing() -> void
+WebSocket.Rx.Disconnected.CancelReconnection() -> void
+WebSocket.Rx.Disconnected.CloseStatus.get -> System.Net.WebSockets.WebSocketCloseStatus?
+WebSocket.Rx.Disconnected.CloseStatus.init -> void
+WebSocket.Rx.Disconnected.CloseStatusDescription.get -> string?
+WebSocket.Rx.Disconnected.CloseStatusDescription.init -> void
+WebSocket.Rx.Disconnected.Deconstruct(out WebSocket.Rx.DisconnectReason Reason, out System.Net.WebSockets.WebSocketCloseStatus? CloseStatus, out string? CloseStatusDescription, out string? SubProtocol, out System.Net.WebSockets.WebSocketException? Exception) -> void
+WebSocket.Rx.Disconnected.Disconnected(WebSocket.Rx.Disconnected! original) -> void
+WebSocket.Rx.Disconnected.Disconnected(WebSocket.Rx.DisconnectReason Reason, System.Net.WebSockets.WebSocketCloseStatus? CloseStatus = null, string? CloseStatusDescription = null, string? SubProtocol = null, System.Net.WebSockets.WebSocketException? Exception = null) -> void
+WebSocket.Rx.Disconnected.Exception.get -> System.Net.WebSockets.WebSocketException?
+WebSocket.Rx.Disconnected.Exception.init -> void
+WebSocket.Rx.Disconnected.Reason.get -> WebSocket.Rx.DisconnectReason
+WebSocket.Rx.Disconnected.Reason.init -> void
+WebSocket.Rx.Disconnected.SubProtocol.get -> string?
+WebSocket.Rx.Disconnected.SubProtocol.init -> void
+WebSocket.Rx.DisconnectReason
+WebSocket.Rx.DisconnectReason.ClientInitiated = 1 -> WebSocket.Rx.DisconnectReason
+WebSocket.Rx.DisconnectReason.Closed = 5 -> WebSocket.Rx.DisconnectReason
+WebSocket.Rx.DisconnectReason.Dropped = 4 -> WebSocket.Rx.DisconnectReason
+WebSocket.Rx.DisconnectReason.ServerInitiated = 2 -> WebSocket.Rx.DisconnectReason
+WebSocket.Rx.DisconnectReason.TimedOut = 3 -> WebSocket.Rx.DisconnectReason
+WebSocket.Rx.DisconnectReason.Undefined = 0 -> WebSocket.Rx.DisconnectReason
+WebSocket.Rx.ErrorOccurred
+WebSocket.Rx.ErrorOccurred.Deconstruct(out WebSocket.Rx.ErrorSource Source, out System.Exception! Exception) -> void
+WebSocket.Rx.ErrorOccurred.ErrorOccurred(WebSocket.Rx.ErrorOccurred! original) -> void
+WebSocket.Rx.ErrorOccurred.ErrorOccurred(WebSocket.Rx.ErrorSource Source, System.Exception! Exception) -> void
+WebSocket.Rx.ErrorOccurred.Exception.get -> System.Exception!
+WebSocket.Rx.ErrorOccurred.Exception.init -> void
+WebSocket.Rx.ErrorOccurred.Source.get -> WebSocket.Rx.ErrorSource
+WebSocket.Rx.ErrorOccurred.Source.init -> void
+WebSocket.Rx.ErrorSource
+WebSocket.Rx.ErrorSource.Connection = 1 -> WebSocket.Rx.ErrorSource
+WebSocket.Rx.ErrorSource.Disconnection = 3 -> WebSocket.Rx.ErrorSource
+WebSocket.Rx.ErrorSource.Dispose = 7 -> WebSocket.Rx.ErrorSource
+WebSocket.Rx.ErrorSource.ReceiveLoop = 6 -> WebSocket.Rx.ErrorSource
+WebSocket.Rx.ErrorSource.Reconnection = 2 -> WebSocket.Rx.ErrorSource
+WebSocket.Rx.ErrorSource.Send = 4 -> WebSocket.Rx.ErrorSource
+WebSocket.Rx.ErrorSource.SendLoop = 5 -> WebSocket.Rx.ErrorSource
+WebSocket.Rx.ErrorSource.Undefined = 0 -> WebSocket.Rx.ErrorSource
+WebSocket.Rx.Extensions
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketClient!)
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketClient!).Send(R3.Observable<WebSocket.Rx.Message!>! messages) -> R3.Observable<bool>!
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketClient!).SendInstant(R3.Observable<WebSocket.Rx.Message!>! messages) -> R3.Observable<bool>!
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketClient!).TrySend(R3.Observable<WebSocket.Rx.Message!>! messages) -> R3.Observable<bool>!
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketServer!)
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketServer!).BroadcastAsync(R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketServer!).BroadcastInstant(R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketServer!).Send(R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketServer!).SendInstant(R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketServer!).TryBroadcast(R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+WebSocket.Rx.Extensions.extension(WebSocket.Rx.IReactiveWebSocketServer!).TrySend(R3.Observable<WebSocket.Rx.ServerMessage!>! messages) -> R3.Observable<bool>!
+WebSocket.Rx.Headers
+WebSocket.Rx.IReactiveWebSocketClient
+WebSocket.Rx.IReactiveWebSocketClient.ConnectionHappened.get -> R3.Observable<WebSocket.Rx.Connected!>!
+WebSocket.Rx.IReactiveWebSocketClient.ConnectTimeout.get -> System.TimeSpan
+WebSocket.Rx.IReactiveWebSocketClient.ConnectTimeout.set -> void
+WebSocket.Rx.IReactiveWebSocketClient.DisconnectionHappened.get -> R3.Observable<WebSocket.Rx.Disconnected!>!
+WebSocket.Rx.IReactiveWebSocketClient.ErrorOccurred.get -> R3.Observable<WebSocket.Rx.ErrorOccurred!>!
+WebSocket.Rx.IReactiveWebSocketClient.IsReconnectionEnabled.get -> bool
+WebSocket.Rx.IReactiveWebSocketClient.IsReconnectionEnabled.set -> void
+WebSocket.Rx.IReactiveWebSocketClient.IsRunning.get -> bool
+WebSocket.Rx.IReactiveWebSocketClient.IsStarted.get -> bool
+WebSocket.Rx.IReactiveWebSocketClient.IsTextMessageConversionEnabled.get -> bool
+WebSocket.Rx.IReactiveWebSocketClient.IsTextMessageConversionEnabled.set -> void
+WebSocket.Rx.IReactiveWebSocketClient.KeepAliveInterval.get -> System.TimeSpan
+WebSocket.Rx.IReactiveWebSocketClient.KeepAliveInterval.set -> void
+WebSocket.Rx.IReactiveWebSocketClient.KeepAliveTimeout.get -> System.TimeSpan
+WebSocket.Rx.IReactiveWebSocketClient.KeepAliveTimeout.set -> void
+WebSocket.Rx.IReactiveWebSocketClient.MessageEncoding.get -> System.Text.Encoding!
+WebSocket.Rx.IReactiveWebSocketClient.MessageEncoding.set -> void
+WebSocket.Rx.IReactiveWebSocketClient.MessageReceived.get -> R3.Observable<WebSocket.Rx.Message!>!
+WebSocket.Rx.IReactiveWebSocketClient.NativeClient.get -> System.Net.WebSockets.ClientWebSocket!
+WebSocket.Rx.IReactiveWebSocketClient.ReconnectAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+WebSocket.Rx.IReactiveWebSocketClient.ReconnectOrFailAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+WebSocket.Rx.IReactiveWebSocketClient.SendAsync(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketClient.SendAsync(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketClient.SenderRunning.get -> bool
+WebSocket.Rx.IReactiveWebSocketClient.SendInstantAsync(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketClient.SendInstantAsync(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketClient.StartAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+WebSocket.Rx.IReactiveWebSocketClient.StartOrFailAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+WebSocket.Rx.IReactiveWebSocketClient.StopAsync(System.Net.WebSockets.WebSocketCloseStatus status, string! statusDescription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketClient.StopOrFailAsync(System.Net.WebSockets.WebSocketCloseStatus status, string! statusDescription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketClient.StreamFakeMessage(WebSocket.Rx.Message! message) -> void
+WebSocket.Rx.IReactiveWebSocketClient.TrySend(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.IReactiveWebSocketClient.TrySend(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.IReactiveWebSocketClient.Url.get -> System.Uri!
+WebSocket.Rx.IReactiveWebSocketClient.Url.set -> void
+WebSocket.Rx.IReactiveWebSocketServer
+WebSocket.Rx.IReactiveWebSocketServer.BroadcastAsync(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketServer.BroadcastAsync(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketServer.BroadcastInstantAsync(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketServer.BroadcastInstantAsync(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketServer.ClientConnected.get -> R3.Observable<WebSocket.Rx.ClientConnected!>!
+WebSocket.Rx.IReactiveWebSocketServer.ClientCount.get -> int
+WebSocket.Rx.IReactiveWebSocketServer.ClientDisconnected.get -> R3.Observable<WebSocket.Rx.ClientDisconnected!>!
+WebSocket.Rx.IReactiveWebSocketServer.ConnectedClients.get -> System.Collections.Generic.IReadOnlyDictionary<System.Guid, WebSocket.Rx.Metadata!>!
+WebSocket.Rx.IReactiveWebSocketServer.ConnectTimeout.get -> System.TimeSpan
+WebSocket.Rx.IReactiveWebSocketServer.ConnectTimeout.set -> void
+WebSocket.Rx.IReactiveWebSocketServer.ErrorOccurred.get -> R3.Observable<WebSocket.Rx.ServerErrorOccurred!>!
+WebSocket.Rx.IReactiveWebSocketServer.IdleConnection.get -> System.TimeSpan
+WebSocket.Rx.IReactiveWebSocketServer.IdleConnection.set -> void
+WebSocket.Rx.IReactiveWebSocketServer.IsTextMessageConversionEnabled.get -> bool
+WebSocket.Rx.IReactiveWebSocketServer.IsTextMessageConversionEnabled.set -> void
+WebSocket.Rx.IReactiveWebSocketServer.MessageEncoding.get -> System.Text.Encoding!
+WebSocket.Rx.IReactiveWebSocketServer.MessageEncoding.set -> void
+WebSocket.Rx.IReactiveWebSocketServer.Messages.get -> R3.Observable<WebSocket.Rx.ServerMessage!>!
+WebSocket.Rx.IReactiveWebSocketServer.SendAsync(System.Guid clientId, System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketServer.SendAsync(System.Guid clientId, System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketServer.SendInstantAsync(System.Guid clientId, System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketServer.SendInstantAsync(System.Guid clientId, System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketServer.StartAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+WebSocket.Rx.IReactiveWebSocketServer.StopAsync(System.Net.WebSockets.WebSocketCloseStatus status, string! statusDescription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.IReactiveWebSocketServer.TryBroadcast(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.IReactiveWebSocketServer.TryBroadcast(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.IReactiveWebSocketServer.TrySend(System.Guid clientId, System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.IReactiveWebSocketServer.TrySend(System.Guid clientId, System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.Message
+WebSocket.Rx.Message.Binary.get -> System.ReadOnlyMemory<byte>
+WebSocket.Rx.Message.IsBinary.get -> bool
+WebSocket.Rx.Message.IsText.get -> bool
+WebSocket.Rx.Message.Message(WebSocket.Rx.Message! original) -> void
+WebSocket.Rx.Message.Text.get -> System.ReadOnlyMemory<char>
+WebSocket.Rx.Message.Type.get -> System.Net.WebSockets.WebSocketMessageType
+WebSocket.Rx.Metadata
+WebSocket.Rx.Metadata.Address.get -> System.Net.IPAddress?
+WebSocket.Rx.Metadata.Address.init -> void
+WebSocket.Rx.Metadata.Deconstruct(out System.Guid Id, out System.Net.IPAddress? Address, out int? Port) -> void
+WebSocket.Rx.Metadata.Id.get -> System.Guid
+WebSocket.Rx.Metadata.Id.init -> void
+WebSocket.Rx.Metadata.Metadata(System.Guid Id, System.Net.IPAddress? Address = null, int? Port = null) -> void
+WebSocket.Rx.Metadata.Metadata(WebSocket.Rx.Metadata! original) -> void
+WebSocket.Rx.Metadata.Port.get -> int?
+WebSocket.Rx.Metadata.Port.init -> void
+WebSocket.Rx.Payload
+WebSocket.Rx.Payload.Data.get -> System.ReadOnlyMemory<byte>
+WebSocket.Rx.Payload.Dispose() -> void
+WebSocket.Rx.Payload.Payload() -> void
+WebSocket.Rx.Payload.Payload(byte[]! rentedBuffer, int length, System.Net.WebSockets.WebSocketMessageType messageType) -> void
+WebSocket.Rx.Payload.Payload(System.ReadOnlyMemory<byte> data, System.Net.WebSockets.WebSocketMessageType messageType) -> void
+WebSocket.Rx.Payload.Type.get -> System.Net.WebSockets.WebSocketMessageType
+WebSocket.Rx.ReactiveWebSocketClient
+WebSocket.Rx.ReactiveWebSocketClient.CleanupAsync() -> System.Threading.Tasks.Task!
+WebSocket.Rx.ReactiveWebSocketClient.CompleteSendChannel() -> void
+WebSocket.Rx.ReactiveWebSocketClient.ConnectionHappened.get -> R3.Observable<WebSocket.Rx.Connected!>!
+WebSocket.Rx.ReactiveWebSocketClient.ConnectTimeout.get -> System.TimeSpan
+WebSocket.Rx.ReactiveWebSocketClient.ConnectTimeout.set -> void
+WebSocket.Rx.ReactiveWebSocketClient.DisconnectionHappened.get -> R3.Observable<WebSocket.Rx.Disconnected!>!
+WebSocket.Rx.ReactiveWebSocketClient.Dispose() -> void
+WebSocket.Rx.ReactiveWebSocketClient.DisposeAsync() -> System.Threading.Tasks.ValueTask
+WebSocket.Rx.ReactiveWebSocketClient.DisposedValue -> int
+WebSocket.Rx.ReactiveWebSocketClient.ErrorOccurred.get -> R3.Observable<WebSocket.Rx.ErrorOccurred!>!
+WebSocket.Rx.ReactiveWebSocketClient.IsDisposed.get -> bool
+WebSocket.Rx.ReactiveWebSocketClient.IsInsideLock.get -> bool
+WebSocket.Rx.ReactiveWebSocketClient.IsReconnectionEnabled.get -> bool
+WebSocket.Rx.ReactiveWebSocketClient.IsReconnectionEnabled.set -> void
+WebSocket.Rx.ReactiveWebSocketClient.IsRunning.get -> bool
+WebSocket.Rx.ReactiveWebSocketClient.IsStarted.get -> bool
+WebSocket.Rx.ReactiveWebSocketClient.IsTextMessageConversionEnabled.get -> bool
+WebSocket.Rx.ReactiveWebSocketClient.IsTextMessageConversionEnabled.set -> void
+WebSocket.Rx.ReactiveWebSocketClient.KeepAliveInterval.get -> System.TimeSpan
+WebSocket.Rx.ReactiveWebSocketClient.KeepAliveInterval.set -> void
+WebSocket.Rx.ReactiveWebSocketClient.KeepAliveTimeout.get -> System.TimeSpan
+WebSocket.Rx.ReactiveWebSocketClient.KeepAliveTimeout.set -> void
+WebSocket.Rx.ReactiveWebSocketClient.MainCts -> System.Threading.CancellationTokenSource?
+WebSocket.Rx.ReactiveWebSocketClient.MessageEncoding.get -> System.Text.Encoding!
+WebSocket.Rx.ReactiveWebSocketClient.MessageEncoding.set -> void
+WebSocket.Rx.ReactiveWebSocketClient.MessageReceived.get -> R3.Observable<WebSocket.Rx.Message!>!
+WebSocket.Rx.ReactiveWebSocketClient.NativeClient.get -> System.Net.WebSockets.ClientWebSocket!
+WebSocket.Rx.ReactiveWebSocketClient.ReactiveWebSocketClient(System.Uri! url, Microsoft.IO.RecyclableMemoryStreamManager? memoryStreamManager = null) -> void
+WebSocket.Rx.ReactiveWebSocketClient.ReceiveLoopTask -> System.Threading.Tasks.Task?
+WebSocket.Rx.ReactiveWebSocketClient.ReconnectAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+WebSocket.Rx.ReactiveWebSocketClient.ReconnectCts -> System.Threading.CancellationTokenSource?
+WebSocket.Rx.ReactiveWebSocketClient.ReconnectOrFailAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+WebSocket.Rx.ReactiveWebSocketClient.SendAsync(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketClient.SendAsync(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketClient.SenderRunning.get -> bool
+WebSocket.Rx.ReactiveWebSocketClient.SendInstantAsync(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketClient.SendInstantAsync(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketClient.SendLoopAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+WebSocket.Rx.ReactiveWebSocketClient.SendLoopTask -> System.Threading.Tasks.Task?
+WebSocket.Rx.ReactiveWebSocketClient.StartAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+WebSocket.Rx.ReactiveWebSocketClient.StartOrFailAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+WebSocket.Rx.ReactiveWebSocketClient.StopAsync(System.Net.WebSockets.WebSocketCloseStatus status, string! statusDescription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketClient.StopOrFailAsync(System.Net.WebSockets.WebSocketCloseStatus status, string! statusDescription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketClient.StreamFakeMessage(WebSocket.Rx.Message! message) -> void
+WebSocket.Rx.ReactiveWebSocketClient.ThrowIfDisposed() -> void
+WebSocket.Rx.ReactiveWebSocketClient.TrySend(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.ReactiveWebSocketClient.TrySend(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.ReactiveWebSocketClient.Url.get -> System.Uri!
+WebSocket.Rx.ReactiveWebSocketClient.Url.set -> void
+WebSocket.Rx.ReactiveWebSocketClient.~ReactiveWebSocketClient() -> void
+WebSocket.Rx.ReactiveWebSocketServer
+WebSocket.Rx.ReactiveWebSocketServer.BroadcastAsync(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketServer.BroadcastAsync(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketServer.BroadcastInstantAsync(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketServer.BroadcastInstantAsync(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketServer.ClientConnected.get -> R3.Observable<WebSocket.Rx.ClientConnected!>!
+WebSocket.Rx.ReactiveWebSocketServer.ClientCount.get -> int
+WebSocket.Rx.ReactiveWebSocketServer.ClientDisconnected.get -> R3.Observable<WebSocket.Rx.ClientDisconnected!>!
+WebSocket.Rx.ReactiveWebSocketServer.ConnectedClients.get -> System.Collections.Generic.IReadOnlyDictionary<System.Guid, WebSocket.Rx.Metadata!>!
+WebSocket.Rx.ReactiveWebSocketServer.ConnectTimeout.get -> System.TimeSpan
+WebSocket.Rx.ReactiveWebSocketServer.ConnectTimeout.set -> void
+WebSocket.Rx.ReactiveWebSocketServer.Dispose() -> void
+WebSocket.Rx.ReactiveWebSocketServer.DisposeAsync() -> System.Threading.Tasks.ValueTask
+WebSocket.Rx.ReactiveWebSocketServer.ErrorOccurred.get -> R3.Observable<WebSocket.Rx.ServerErrorOccurred!>!
+WebSocket.Rx.ReactiveWebSocketServer.IdleConnection.get -> System.TimeSpan
+WebSocket.Rx.ReactiveWebSocketServer.IdleConnection.set -> void
+WebSocket.Rx.ReactiveWebSocketServer.IsDisposed.get -> bool
+WebSocket.Rx.ReactiveWebSocketServer.IsListing.get -> bool
+WebSocket.Rx.ReactiveWebSocketServer.IsRunning.get -> bool
+WebSocket.Rx.ReactiveWebSocketServer.IsStarted.get -> bool
+WebSocket.Rx.ReactiveWebSocketServer.IsTextMessageConversionEnabled.get -> bool
+WebSocket.Rx.ReactiveWebSocketServer.IsTextMessageConversionEnabled.set -> void
+WebSocket.Rx.ReactiveWebSocketServer.MessageEncoding.get -> System.Text.Encoding!
+WebSocket.Rx.ReactiveWebSocketServer.MessageEncoding.set -> void
+WebSocket.Rx.ReactiveWebSocketServer.Messages.get -> R3.Observable<WebSocket.Rx.ServerMessage!>!
+WebSocket.Rx.ReactiveWebSocketServer.ReactiveWebSocketServer(string! prefix = "http://localhost:8080/") -> void
+WebSocket.Rx.ReactiveWebSocketServer.SendAsync(System.Guid clientId, System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketServer.SendAsync(System.Guid clientId, System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketServer.SendInstantAsync(System.Guid clientId, System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketServer.SendInstantAsync(System.Guid clientId, System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketServer.ServerWebSocketAdapter
+WebSocket.Rx.ReactiveWebSocketServer.ServerWebSocketAdapter.Metadata.get -> WebSocket.Rx.Metadata!
+WebSocket.Rx.ReactiveWebSocketServer.ServerWebSocketAdapter.NativeServerSocket.get -> System.Net.WebSockets.WebSocket!
+WebSocket.Rx.ReactiveWebSocketServer.ServerWebSocketAdapter.ServerWebSocketAdapter(System.Net.WebSockets.WebSocket! serverSocket, WebSocket.Rx.Metadata! metadata) -> void
+WebSocket.Rx.ReactiveWebSocketServer.ServerWebSocketAdapter.Start() -> void
+WebSocket.Rx.ReactiveWebSocketServer.ServerWebSocketAdapter.StopAsync(System.Net.WebSockets.WebSocketCloseStatus status, string! statusDescription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketServer.StartAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+WebSocket.Rx.ReactiveWebSocketServer.StopAsync(System.Net.WebSockets.WebSocketCloseStatus status, string! statusDescription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+WebSocket.Rx.ReactiveWebSocketServer.ThrowIfDisposed() -> void
+WebSocket.Rx.ReactiveWebSocketServer.TryBroadcast(System.ReadOnlyMemory<byte> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.ReactiveWebSocketServer.TryBroadcast(System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.ReactiveWebSocketServer.TrySend(System.Guid clientId, System.ReadOnlyMemory<byte> data, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.ReactiveWebSocketServer.TrySend(System.Guid clientId, System.ReadOnlyMemory<char> message, System.Net.WebSockets.WebSocketMessageType type) -> bool
+WebSocket.Rx.ReactiveWebSocketServer.~ReactiveWebSocketServer() -> void
+WebSocket.Rx.ServerErrorOccurred
+WebSocket.Rx.ServerErrorOccurred.Deconstruct(out WebSocket.Rx.Metadata! Metadata, out WebSocket.Rx.ErrorSource Source, out System.Exception! Exception) -> void
+WebSocket.Rx.ServerErrorOccurred.Metadata.get -> WebSocket.Rx.Metadata!
+WebSocket.Rx.ServerErrorOccurred.Metadata.init -> void
+WebSocket.Rx.ServerErrorOccurred.ServerErrorOccurred(WebSocket.Rx.Metadata! Metadata, WebSocket.Rx.ErrorSource Source, System.Exception! Exception) -> void
+WebSocket.Rx.ServerErrorOccurred.ServerErrorOccurred(WebSocket.Rx.ServerErrorOccurred! original) -> void
+WebSocket.Rx.ServerMessage
+WebSocket.Rx.ServerMessage.Deconstruct(out WebSocket.Rx.Metadata! Metadata, out WebSocket.Rx.Message! Message) -> void
+WebSocket.Rx.ServerMessage.Message.get -> WebSocket.Rx.Message!
+WebSocket.Rx.ServerMessage.Message.init -> void
+WebSocket.Rx.ServerMessage.Metadata.get -> WebSocket.Rx.Metadata!
+WebSocket.Rx.ServerMessage.Metadata.init -> void
+WebSocket.Rx.ServerMessage.ServerMessage(WebSocket.Rx.Metadata! Metadata, WebSocket.Rx.Message! Message) -> void
+WebSocket.Rx.ServerMessage.ServerMessage(WebSocket.Rx.ServerMessage! original) -> void

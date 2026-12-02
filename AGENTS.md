@@ -9,6 +9,33 @@ reflection, `System.Threading.Channels` for send queuing, `ArrayPool<byte>` /
 
 **Repository:** `github.com/st0o0/WebSocket.Rx` · **License:** MIT · **Target:** `net10.0`
 
+## Conventions reference
+
+Anvil (https://anvil.st0o0.net) is binding for all C# in this repository. It is a requirement, not background reading.
+
+- Index of pages: https://anvil.st0o0.net/llms.txt (full text: https://anvil.st0o0.net/llms-full.txt)
+- Look conventions and library docs up with the `snotra` MCP tools (`search_docs`, `read_page`, `list_pages`) before fetching URLs; the sources are listed in `.snotra.json`.
+- Read the matching Anvil page before writing or changing code in an area. If the `anvil` Claude Code plugin is installed it hands the page over on the first edit per topic; otherwise read it yourself.
+- When delegating C# work to a subagent, state in the prompt that Anvil is binding.
+
+Below are WebSocket.Rx-specific extensions and overrides. When a rule here conflicts with Anvil, this file wins.
+
+## Hard rules
+
+These rules are binding and repeat the most-violated parts of Anvil. They are not the whole of Anvil: read the matching page (snotra `read_page`) before working in an area.
+
+### Always
+
+- Every new enum starts with `Unknown = 0`; every member of a persistence enum has an explicit `int` value that is never changed, reused or reordered.
+- Convert between enum types only with an exhaustive `switch` expression whose `_ => throw new ArgumentOutOfRangeException(...)` arm covers `Unknown`; never `(Target)(int)source`.
+- Never use `string` for a value from a known finite set and never call `.ToString()` on an enum in a response.
+- Never modify `.editorconfig` (no custom style or naming rules, no severity changes), add `<NoWarn>` or `#pragma warning disable`; fix the code. The build stays at 0 warnings; run `dotnet format` after editing `.cs` files.
+- Add and remove packages only with `dotnet add package` / `dotnet remove package`, never by editing `.csproj` or `Directory.Packages.props` by hand.
+- No `async void`, `.Result` or `.Wait()`; pass a `CancellationToken` through wherever the signature allows one; inject `TimeProvider`, never read `DateTime.Now` / `DateTime.UtcNow`.
+- Tests assert the exact value (never only "not null" or "did not throw"), never use `Thread.Sleep` / `Task.Delay`, and pass `TestContext.Current.CancellationToken`.
+
+Details: `/csharp/coding-standards/`, `/csharp/async-patterns/`, `/csharp/type-design/`, `/csharp/enum-conventions/`, `/testing/philosophy/`, `/testing/assertions/`, `/getting-started/project-scaffolding/`.
+
 ## Solution structure
 
 ```
@@ -64,28 +91,32 @@ Critical sections use `AsyncLock` (internal, SemaphoreSlim-based with fast-path)
   return them via `ArrayPool<byte>.Shared.Return()`.
 - **Interface-first API.** Public surface is `IReactiveWebSocketClient` /
   `IReactiveWebSocketServer`. Consumers program against the interface.
-- **Central Package Management.** All package versions live in
-  `Directory.Packages.props`. Do not add `Version=` attributes in csproj files.
+- **Public API is pinned** by Microsoft.CodeAnalysis.PublicApiAnalyzers
+  (`src/WebSocket.Rx/PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt`). A new public
+  member goes into `PublicAPI.Unshipped.txt` (IDE code fix or
+  `dotnet format analyzers --diagnostics RS0016`). Removing or changing a shipped member
+  is a breaking change: it needs a `*REMOVED*` entry and a `feat!`/`fix!` commit. At
+  release the unshipped entries move to `PublicAPI.Shipped.txt`. A NEW overload with
+  optional parameters next to an existing one triggers RS0026; design it without a
+  second optional-parameter overload.
 - **Dependency-light library.** Do not add NuGet packages without good reason.
   This is a library consumed by others.
 
 ## C# conventions
 
-- `sealed` by default, `record` for message types, nullable enabled everywhere.
-- `var` when type is apparent.
-- Private fields prefixed with `_fieldName`.
+Base rules: see Anvil C# Conventions. Additional WebSocket.Rx rules:
+
+- `record` for message types.
 - No XML docs. Code speaks through naming.
-- Never use `async void`, `.Result`, or `.Wait()`.
-- Always pass `CancellationToken` through async call chains.
 
 ## Test conventions
 
+Base assertion and test philosophy rules: see Anvil Testing conventions.
+WebSocket.Rx-specific patterns:
+
 ### Unit tests
 
-- **xUnit v3** — not v2. Uses `Assert`, not FluentAssertions.
-- **NSubstitute** for mocking.
-- **No `!.` in tests** — use `Assert.NotNull(value)` first, then access properties.
-- **`Assert.Multiple`** for grouped assertions on the same object or outcome.
+- **xUnit v3** — not v2. Uses `Assert`, not FluentAssertions. **NSubstitute** for mocking.
 - **Sync tests:** plain `[Fact]` / `[Theory]` — no `Timeout` (synchronous tests
   can't be cancelled via `CancellationToken`, so the timeout is ineffective).
 - **Async tests:** `[Fact(Timeout = N)]` with inline millisecond values + pass
@@ -104,19 +135,6 @@ Critical sections use `AsyncLock` (internal, SemaphoreSlim-based with fast-path)
 
 ### Assertion patterns
 
-- **Never `Assert.True(true)`.** Use `Record.Exception` / `Record.ExceptionAsync`
-  + `Assert.Null(exception)` for "should not throw" tests.
-- **`Assert.Multiple`** when asserting multiple properties of the same result.
-- **`Assert.Equal` over `Assert.True`** — prefer `Assert.Equal(expected, actual)`
-  over `Assert.True(actual == expected)` for better failure messages.
-- **Assert the exact computed value, not just existence.** When behavior
-  produces a concrete value, assert on that value directly instead of
-  settling for "it's not null."
-- **Exceptions: capture and inspect, not just the type.**
-  `var ex = Assert.Throws<T>(...)` / `await Assert.ThrowsAsync<T>(...)`, then
-  assert on `ex`'s actual fields — not just the exception type.
-- **`Assert.IsType<T>(obj, exactMatch: false)`** to prove interface/base-type
-  conformance instead of an unchecked cast.
 - **No `Thread.Sleep`/arbitrary delay for async or reactive state.** Use
   `WaitForEventAsync`/`WaitUntilAsync`/`WaitForConditionAsync` from
   `TestBase` — they resolve on the real event/condition with a bounded,
@@ -141,17 +159,22 @@ Versioning: **Release Please** + conventional commits. Shared workflows from
 
 ## Build & test
 
-All commands run from repo root:
+Run `dotnet` commands from `src/` (the `global.json` there selects the Microsoft.Testing.Platform runner; from the repo root `dotnet test --solution` fails):
 
 ```shell
-dotnet restore --locked-mode src/WebSocket.Rx.slnx
-dotnet build --configuration Release src/WebSocket.Rx.slnx
-dotnet test --configuration Release src/WebSocket.Rx.slnx
-dotnet test --configuration Release src/WebSocket.Rx.UnitTests -- --filter "FullyQualifiedName~AsyncLockTests"
-dotnet test --configuration Release src/WebSocket.Rx.UnitTests
-dotnet test --configuration Release src/WebSocket.Rx.IntegrationTests
-dotnet run --configuration Release --project src/WebSocket.Rx.Benchmarks
-dotnet tool restore && dotnet tool run slopwatch analyze --fail-on error
+dotnet restore --locked-mode WebSocket.Rx.slnx
+dotnet build --configuration Release WebSocket.Rx.slnx
+dotnet test --configuration Release --solution WebSocket.Rx.slnx
+dotnet test --configuration Release --project WebSocket.Rx.UnitTests -- --filter "FullyQualifiedName~AsyncLockTests"
+dotnet test --configuration Release --project WebSocket.Rx.UnitTests
+dotnet test --configuration Release --project WebSocket.Rx.IntegrationTests
+dotnet run --configuration Release --project WebSocket.Rx.Benchmarks
+```
+
+Slopwatch runs from the repo root:
+
+```shell
+dotnet tool restore && dotnet tool run slopwatch analyze --fail-on warning
 ```
 
 ## Tech stack

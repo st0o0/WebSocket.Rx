@@ -19,48 +19,48 @@ namespace WebSocket.Rx.Benchmarks;
 /// </summary>
 public abstract class EndToEndBase
 {
-    protected ReactiveWebSocketServer Server = null!;
-    protected ReactiveWebSocketClient Client = null!;
-    protected Uri ServerUri = null!;
+    protected ReactiveWebSocketServer _server = null!;
+    protected ReactiveWebSocketClient _client = null!;
+    protected Uri _serverUri = null!;
 
     [GlobalSetup]
     public virtual async Task SetupAsync()
     {
         var port = FreeTcpPort();
         var prefix = $"http://localhost:{port}/ws/";
-        ServerUri = new Uri($"ws://localhost:{port}/ws/");
+        _serverUri = new Uri($"ws://localhost:{port}/ws/");
 
-        Server = new ReactiveWebSocketServer(prefix);
+        _server = new ReactiveWebSocketServer(prefix);
 
         // Echo handler: text → text, binary → binary
-        Server.Messages.SubscribeAwait(async (msg, ct) =>
+        _server.Messages.SubscribeAwait(async (msg, ct) =>
         {
             if (msg.Message.IsText)
             {
-                await Server.SendAsync(msg.Metadata.Id, msg.Message.Text, WebSocketMessageType.Text, ct).ConfigureAwait(false);
+                await _server.SendAsync(msg.Metadata.Id, msg.Message.Text, WebSocketMessageType.Text, ct).ConfigureAwait(false);
             }
             else if (msg.Message.IsBinary)
             {
-                await Server.SendAsync(msg.Metadata.Id, msg.Message.Binary, WebSocketMessageType.Binary, ct).ConfigureAwait(false);
+                await _server.SendAsync(msg.Metadata.Id, msg.Message.Binary, WebSocketMessageType.Binary, ct).ConfigureAwait(false);
             }
         });
 
-        await Server.StartAsync().ConfigureAwait(false);
+        await _server.StartAsync().ConfigureAwait(false);
 
-        Client = new ReactiveWebSocketClient(ServerUri) { IsReconnectionEnabled = false };
+        _client = new ReactiveWebSocketClient(_serverUri) { IsReconnectionEnabled = false };
 
-        var connected = Client.ConnectionHappened.FirstAsync();
-        await Client.StartAsync().ConfigureAwait(false);
+        var connected = _client.ConnectionHappened.FirstAsync();
+        await _client.StartAsync().ConfigureAwait(false);
         await connected.ConfigureAwait(false);
     }
 
     [GlobalCleanup]
     public virtual async Task CleanupAsync()
     {
-        await Client.StopAsync(WebSocketCloseStatus.NormalClosure, "Benchmark done").ConfigureAwait(false);
-        await Server.StopAsync(WebSocketCloseStatus.NormalClosure, "Benchmark done").ConfigureAwait(false);
-        await Client.DisposeAsync().ConfigureAwait(false);
-        await Server.DisposeAsync().ConfigureAwait(false);
+        await _client.StopAsync(WebSocketCloseStatus.NormalClosure, "Benchmark done").ConfigureAwait(false);
+        await _server.StopAsync(WebSocketCloseStatus.NormalClosure, "Benchmark done").ConfigureAwait(false);
+        await _client.DisposeAsync().ConfigureAwait(false);
+        await _server.DisposeAsync().ConfigureAwait(false);
     }
 
     [IterationCleanup]
@@ -102,12 +102,12 @@ public class LatencyBenchmarks : EndToEndBase
     [Benchmark(Baseline = true, Description = "Single text round-trip")]
     public async Task<string?> SingleRoundTrip()
     {
-        var echoTask = Client.MessageReceived
+        var echoTask = _client.MessageReceived
             .Where(m => m is { IsText: true })
             .Where(m => m.Text.Span.SequenceEqual("ping".AsSpan()))
             .FirstAsync();
 
-        await Client.SendAsync("ping".AsMemory(), WebSocketMessageType.Text).ConfigureAwait(false);
+        await _client.SendAsync("ping".AsMemory(), WebSocketMessageType.Text).ConfigureAwait(false);
         return (await echoTask.ConfigureAwait(false)).Text.ToString();
     }
 
@@ -117,7 +117,7 @@ public class LatencyBenchmarks : EndToEndBase
     [Benchmark(Description = "ConnectAsync + StopAsync (latency)")]
     public async Task ConnectAndStop()
     {
-        var client = new ReactiveWebSocketClient(ServerUri) { IsReconnectionEnabled = false };
+        var client = new ReactiveWebSocketClient(_serverUri) { IsReconnectionEnabled = false };
         await client.StartAsync().ConfigureAwait(false);
         await client.StopAsync(WebSocketCloseStatus.NormalClosure, "done").ConfigureAwait(false);
         client.Dispose();
@@ -157,7 +157,7 @@ public class ThroughputBenchmarks : EndToEndBase
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        using var sub = Client.MessageReceived
+        using var sub = _client.MessageReceived
             .Where(m => m.IsText)
             .Subscribe(_ =>
             {
@@ -169,7 +169,7 @@ public class ThroughputBenchmarks : EndToEndBase
 
         for (var i = 0; i < RoundTrips; i++)
         {
-            await Client.SendAsync($"msg-{i}".AsMemory(), WebSocketMessageType.Text, cts.Token).ConfigureAwait(false);
+            await _client.SendAsync($"msg-{i}".AsMemory(), WebSocketMessageType.Text, cts.Token).ConfigureAwait(false);
         }
 
         await tcs.Task.WaitAsync(cts.Token).ConfigureAwait(false);
@@ -190,7 +190,7 @@ public class ThroughputBenchmarks : EndToEndBase
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        using var sub = Client.MessageReceived
+        using var sub = _client.MessageReceived
             .Where(m => m.IsText)
             .Subscribe(_ =>
             {
@@ -203,7 +203,7 @@ public class ThroughputBenchmarks : EndToEndBase
         var sends = new Task[MessageCount];
         for (var i = 0; i < MessageCount; i++)
         {
-            sends[i] = Client.SendInstantAsync($"msg-{i}".AsMemory(), WebSocketMessageType.Text, cts.Token);
+            sends[i] = _client.SendInstantAsync($"msg-{i}".AsMemory(), WebSocketMessageType.Text, cts.Token);
         }
 
         await Task.WhenAll(sends).ConfigureAwait(false);
@@ -220,7 +220,7 @@ public class ThroughputBenchmarks : EndToEndBase
         var sent = 0;
         for (var i = 0; i < 1_000; i++)
         {
-            if (Client.TrySend($"msg-{i}".AsMemory(), WebSocketMessageType.Text))
+            if (_client.TrySend($"msg-{i}".AsMemory(), WebSocketMessageType.Text))
             {
                 sent++;
             }
@@ -239,7 +239,7 @@ public class ThroughputBenchmarks : EndToEndBase
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        using var sub = Client.MessageReceived
+        using var sub = _client.MessageReceived
             .Where(m => m.IsText)
             .Subscribe(_ =>
             {
@@ -251,7 +251,7 @@ public class ThroughputBenchmarks : EndToEndBase
 
         for (var i = 0; i < MessageCount; i++)
         {
-            while (!Client.TrySend($"msg-{i}".AsMemory(), WebSocketMessageType.Text))
+            while (!_client.TrySend($"msg-{i}".AsMemory(), WebSocketMessageType.Text))
             {
                 await Task.Yield();
             }
@@ -312,7 +312,7 @@ public class LargeMessageBenchmarks : EndToEndBase
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        using var sub = Client.MessageReceived
+        using var sub = _client.MessageReceived
             .Where(m => m.IsBinary)
             .Subscribe(_ =>
             {
@@ -324,7 +324,7 @@ public class LargeMessageBenchmarks : EndToEndBase
 
         for (var i = 0; i < MessageCount; i++)
         {
-            await Client.SendAsync(_payload.AsMemory(0, PayloadBytes), WebSocketMessageType.Binary, cts.Token).ConfigureAwait(false);
+            await _client.SendAsync(_payload.AsMemory(0, PayloadBytes), WebSocketMessageType.Binary, cts.Token).ConfigureAwait(false);
         }
 
         await tcs.Task.WaitAsync(cts.Token).ConfigureAwait(false);
@@ -341,7 +341,7 @@ public class LargeMessageBenchmarks : EndToEndBase
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        using var sub = Client.MessageReceived
+        using var sub = _client.MessageReceived
             .Where(m => m.IsBinary)
             .Subscribe(_ =>
             {
@@ -354,7 +354,7 @@ public class LargeMessageBenchmarks : EndToEndBase
         var sends = new Task[MessageCount];
         for (var i = 0; i < MessageCount; i++)
         {
-            sends[i] = Client.SendAsync(_payload.AsMemory(0, PayloadBytes), WebSocketMessageType.Binary, cts.Token);
+            sends[i] = _client.SendAsync(_payload.AsMemory(0, PayloadBytes), WebSocketMessageType.Binary, cts.Token);
         }
 
         await Task.WhenAll(sends).ConfigureAwait(false);
