@@ -37,6 +37,7 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
     private CancellationTokenSource? _mainCts;
     private readonly AsyncLock _serverLock = new();
     private int _disposed;
+    private int _stopping;
     private readonly SemaphoreSlim _disposeLock = new(1, 1);
 
     #endregion
@@ -106,7 +107,8 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
             IsRunning = true;
         }
 
-        _serverLoopTask = Task.Run(() => ServerLoopAsync(_mainCts.Token), CancellationToken.None);
+        var loopToken = _mainCts.Token;
+        _serverLoopTask = Task.Run(() => ServerLoopAsync(loopToken), CancellationToken.None);
     }
 
     public async Task<bool> StopAsync(WebSocketCloseStatus status, string statusDescription,
@@ -120,33 +122,41 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
                 return false;
             }
 
-            _mainCts?.Try(x => x.Cancel());
-
-            try
-            {
-                _listener.Stop();
-            }
-            catch (ObjectDisposedException ex)
-            {
-                System.Diagnostics.Trace.WriteLine($"Listener already disposed during shutdown: {ex.Message}");
-            }
-            catch (HttpListenerException ex)
-            {
-                System.Diagnostics.Trace.WriteLine($"Listener error during shutdown: {ex.Message}");
-            }
-
+            // HttpListener.Stop() resets the connections of already upgraded WebSockets, so the listener stays
+            // up until the close handshakes are done. From here on the accept loop only rejects new connections.
+            Volatile.Write(ref _stopping, 1);
             clientsToStop = _clients.ToDictionary();
             IsRunning = false;
         }
 
-        await Task.WhenAll(clientsToStop.Values
-            .Select(client => client.Socket.StopAsync(status, statusDescription, cancellationToken))
-            .ToList()).ConfigureAwait(false);
+        await CloseClientsAsync(clientsToStop.Values, status, statusDescription, cancellationToken)
+            .ConfigureAwait(false);
+
+        // Connections that were accepted just before the stop and registered after the snapshot above.
+        await AwaitConnectionTasksAsync(cancellationToken).ConfigureAwait(false);
+        var stragglers = _clients.Where(x => !clientsToStop.ContainsKey(x.Key)).ToList();
+        await CloseClientsAsync(stragglers.Select(x => x.Value), status, statusDescription, cancellationToken)
+            .ConfigureAwait(false);
+
+        _mainCts?.Try(x => x.Cancel());
+
+        try
+        {
+            _listener.Stop();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"Listener already disposed during shutdown: {ex.Message}");
+        }
+        catch (HttpListenerException ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"Listener error during shutdown: {ex.Message}");
+        }
 
         _listener.Close();
         _listener.Try(x => x.Abort());
 
-        foreach (var clientId in clientsToStop.Keys)
+        foreach (var clientId in clientsToStop.Keys.Concat(stragglers.Select(x => x.Key)))
         {
             _clients.TryRemove(clientId, out _);
         }
@@ -154,6 +164,30 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
         await (_serverLoopTask ?? Task.CompletedTask).ConfigureAwait(false);
 
         return true;
+    }
+
+    private static Task CloseClientsAsync(IEnumerable<Client> clients, WebSocketCloseStatus status,
+        string statusDescription, CancellationToken cancellationToken)
+        => Task.WhenAll(clients
+            .Select(client => client.Socket.StopAsync(status, statusDescription, cancellationToken))
+            .ToList());
+
+    private async Task AwaitConnectionTasksAsync(CancellationToken cancellationToken)
+    {
+        var pending = _connectionTasks.Values.ToArray();
+        if (pending.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.WhenAll(pending).WaitAsync(TimeSpan.FromSeconds(2), cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
+        {
+            System.Diagnostics.Trace.WriteLine($"Pending connections did not settle during shutdown: {ex.Message}");
+        }
     }
 
     #endregion
@@ -167,7 +201,12 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
             try
             {
                 var ctx = await _listener.GetContextAsync().ConfigureAwait(false);
-                if (ctx.Request.IsWebSocketRequest)
+                if (Volatile.Read(ref _stopping) != 0 || cancellationToken.IsCancellationRequested)
+                {
+                    ctx.Response.StatusCode = 503;
+                    ctx.Response.Close();
+                }
+                else if (ctx.Request.IsWebSocketRequest)
                 {
                     var metadata = ctx.GetMetadata();
                     var task = HandleWebSocketAsync(ctx, metadata);
@@ -535,6 +574,8 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
         private readonly SemaphoreSlim _serverSendLock = new(1, 1);
         private readonly CancellationTokenSource _adapterCts = new();
         private readonly SemaphoreSlim _adapterDisposeLock = new(1, 1);
+        private int _stopRequested;
+        private Task<bool>? _stopTask;
 
         public System.Net.WebSockets.WebSocket NativeServerSocket { get; }
         public Metadata Metadata { get; }
@@ -560,8 +601,9 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
 
         public void Start()
         {
-            SendLoopTask = Task.Run(() => SendLoopAsync(_adapterCts.Token), CancellationToken.None);
-            ReceiveLoopTask = Task.Run(() => ReceiveLoopAdapterAsync(_adapterCts.Token), CancellationToken.None);
+            var loopToken = _adapterCts.Token;
+            SendLoopTask = Task.Run(() => SendLoopAsync(loopToken), CancellationToken.None);
+            ReceiveLoopTask = Task.Run(() => ReceiveLoopAdapterAsync(loopToken), CancellationToken.None);
         }
 
         protected override async Task<bool> SendAsync(ReadOnlyMemory<byte> data, WebSocketMessageType type,
@@ -592,7 +634,9 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
 
             try
             {
-                while (NativeServerSocket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
+                // CloseSent: a stop already sent its close frame and this loop reads the peer's answer.
+                while (NativeServerSocket.State is WebSocketState.Open or WebSocketState.CloseSent &&
+                       !cancellationToken.IsCancellationRequested)
                 {
                     var ms = MemoryStreamManager.GetStream();
                     await using var msDisposer = ms.ConfigureAwait(false);
@@ -609,15 +653,21 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
 
                     if (result.MessageType == WebSocketMessageType.Close)
                     {
-                        using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                        await NativeServerSocket
-                            .CloseAsync(result.CloseStatus ?? WebSocketCloseStatus.NormalClosure,
-                                result.CloseStatusDescription ?? "", closeCts.Token)
-                            .ConfigureAwait(false);
+                        if (NativeServerSocket.State is WebSocketState.CloseReceived)
+                        {
+                            using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                            await NativeServerSocket
+                                .CloseAsync(result.CloseStatus ?? WebSocketCloseStatus.NormalClosure,
+                                    result.CloseStatusDescription ?? "", closeCts.Token)
+                                .ConfigureAwait(false);
+                        }
 
-                        DisconnectionHappenedSource.OnNext(new Disconnected(DisconnectReason.ClientInitiated,
-                            NativeServerSocket.CloseStatus, NativeServerSocket.CloseStatusDescription,
-                            NativeServerSocket.SubProtocol));
+                        if (Volatile.Read(ref _stopRequested) == 0)
+                        {
+                            DisconnectionHappenedSource.OnNext(new Disconnected(DisconnectReason.ClientInitiated,
+                                NativeServerSocket.CloseStatus, NativeServerSocket.CloseStatusDescription,
+                                NativeServerSocket.SubProtocol));
+                        }
                         break;
                     }
 
@@ -664,15 +714,46 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
             }
         }
 
-        public new async Task<bool> StopAsync(WebSocketCloseStatus status, string statusDescription,
+        public new Task<bool> StopAsync(WebSocketCloseStatus status, string statusDescription,
             CancellationToken cancellationToken = default)
+        {
+            // Concurrent callers (explicit stop, server stop, dispose) share one close handshake. A second
+            // caller must neither cancel the loops nor abort the socket while the handshake is still pending.
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var running = Interlocked.CompareExchange(ref _stopTask, completion.Task, null);
+            if (running is not null)
+            {
+                return running.WaitAsync(cancellationToken);
+            }
+
+            return RunStopAsync(completion, status, statusDescription, cancellationToken);
+        }
+
+        private async Task<bool> RunStopAsync(TaskCompletionSource<bool> completion, WebSocketCloseStatus status,
+            string statusDescription, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var stopped = await StopCoreAsync(status, statusDescription, cancellationToken).ConfigureAwait(false);
+                completion.TrySetResult(stopped);
+                return stopped;
+            }
+            catch (Exception ex)
+            {
+                completion.TrySetException(ex);
+                throw;
+            }
+        }
+
+        private async Task<bool> StopCoreAsync(WebSocketCloseStatus status, string statusDescription,
+            CancellationToken cancellationToken)
         {
             if (!IsStarted)
             {
                 return false;
             }
 
-            _adapterCts.Try(x => x.Cancel());
+            Volatile.Write(ref _stopRequested, 1);
 
             if (NativeServerSocket.State == WebSocketState.Open)
             {
@@ -680,13 +761,17 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
                 {
                     using var closeCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                     closeCts.CancelAfter(TimeSpan.FromSeconds(5));
-                    await NativeServerSocket.CloseAsync(status, statusDescription, closeCts.Token).ConfigureAwait(false);
+                    await NativeServerSocket.CloseOutputAsync(status, statusDescription, closeCts.Token)
+                        .ConfigureAwait(false);
+                    await (ReceiveLoopTask ?? Task.CompletedTask).WaitAsync(closeCts.Token).ConfigureAwait(false);
                 }
                 catch
                 {
                     NativeServerSocket.Try(x => x.Abort());
                 }
             }
+
+            _adapterCts.Try(x => x.Cancel());
 
             DisconnectionHappenedSource.OnNext(new Disconnected(DisconnectReason.ServerInitiated));
 
@@ -746,6 +831,8 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
                 {
                     System.Diagnostics.Trace.WriteLine($"Adapter dispose timed out waiting for loops: {ex.Message}");
                 }
+
+                CompleteSendChannel();
 
                 // Dispose resources
                 MainCts?.Try(x => x.Dispose());

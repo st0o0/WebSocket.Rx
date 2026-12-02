@@ -20,6 +20,8 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
     internal readonly AsyncLock ConnectionLock = new();
 
     protected volatile bool IsReconnecting;
+    private readonly object _reconnectGate = new();
+    private bool _reconnectRequested;
     private volatile bool _isStarted;
     private volatile bool _isRunning;
 
@@ -226,12 +228,16 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
             return;
         }
 
-        if (IsReconnecting)
+        lock (_reconnectGate)
         {
-            return;
+            if (IsReconnecting)
+            {
+                return;
+            }
+
+            IsReconnecting = true;
         }
 
-        IsReconnecting = true;
         IsRunning = false;
 
         try
@@ -258,7 +264,20 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
         }
         finally
         {
-            IsReconnecting = false;
+            lock (_reconnectGate)
+            {
+                IsReconnecting = false;
+            }
+        }
+    }
+
+    private bool TakeReconnectRequest()
+    {
+        lock (_reconnectGate)
+        {
+            var requested = _reconnectRequested;
+            _reconnectRequested = false;
+            return requested;
         }
     }
 
@@ -287,8 +306,9 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
             IsStarted = true;
             IsRunning = true;
 
-            SendLoopTask = Task.Run(() => SendLoopAsync(MainCts.Token), CancellationToken.None);
-            ReceiveLoopTask = Task.Run(() => ReceiveLoopAsync(MainCts.Token), CancellationToken.None);
+            var loopToken = MainCts.Token;
+            SendLoopTask = Task.Run(() => SendLoopAsync(loopToken), CancellationToken.None);
+            ReceiveLoopTask = Task.Run(() => ReceiveLoopAsync(loopToken), CancellationToken.None);
 
             ConnectionHappenedSource.OnNext(new Connected(reason));
         }
@@ -308,9 +328,18 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
 
     private async Task ScheduleReconnectAsync()
     {
-        if (!IsReconnectionEnabled || IsDisposed || !IsStarted || IsReconnecting)
+        if (!IsReconnectionEnabled || IsDisposed || !IsStarted)
         {
             return;
+        }
+
+        lock (_reconnectGate)
+        {
+            if (IsReconnecting)
+            {
+                _reconnectRequested = true;
+                return;
+            }
         }
 
         var cts = new CancellationTokenSource();
@@ -321,12 +350,17 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
         {
             while (!IsDisposed && IsStarted && IsReconnectionEnabled && !cts.Token.IsCancellationRequested)
             {
+                lock (_reconnectGate)
+                {
+                    _reconnectRequested = false;
+                }
+
                 using (await ConnectionLock.LockAsync(cts.Token).ConfigureAwait(false))
                 {
                     await ReconnectInternalAsync(throwOnError: false, cts.Token).ConfigureAwait(false);
                 }
 
-                if (IsRunning)
+                if (IsRunning && !TakeReconnectRequest())
                 {
                     return;
                 }
@@ -356,6 +390,7 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
             {
                 if (IsDisposed)
                 {
+                    payload.Dispose();
                     break;
                 }
 
@@ -584,15 +619,47 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
     {
         if (!IsRunning)
         {
+            payload.Dispose();
             return false;
         }
-        await SendWriter.WriteAsync(payload, cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            await SendWriter.WriteAsync(payload, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            payload.Dispose();
+            throw;
+        }
+
         return true;
     }
 
     private bool TryWrite(Payload payload)
     {
-        return IsRunning && SendWriter.TryWrite(payload);
+        if (IsRunning && SendWriter.TryWrite(payload))
+        {
+            return true;
+        }
+
+        payload.Dispose();
+        return false;
+    }
+
+    protected internal void CompleteSendChannel()
+    {
+        SendChannel.Writer.TryComplete();
+
+        if (SendLoopTask is { IsCompleted: false })
+        {
+            return;
+        }
+
+        while (SendChannel.Reader.TryRead(out var pending))
+        {
+            pending.Dispose();
+        }
     }
 
     public void StreamFakeMessage(Message message)
@@ -675,7 +742,7 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
                 ErrorOccurredSource.OnNext(new ErrorOccurred(ErrorSource.Dispose, ex));
             }
 
-            SendChannel.Writer.Complete();
+            CompleteSendChannel();
 
             ReconnectCts?.Dispose();
             MainCts?.Dispose();

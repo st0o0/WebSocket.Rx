@@ -6,12 +6,6 @@ internal sealed class AsyncLock
 
     public bool IsLocked => _semaphore.CurrentCount == 0;
 
-    public IDisposable Lock()
-    {
-        _semaphore.Wait();
-        return new Releaser(_semaphore);
-    }
-
     public Task<IDisposable> LockAsync(CancellationToken cancellationToken = default)
     {
         var waitTask = _semaphore.WaitAsync(cancellationToken);

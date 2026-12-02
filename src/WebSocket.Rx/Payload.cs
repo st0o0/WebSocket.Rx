@@ -5,7 +5,7 @@ namespace WebSocket.Rx;
 
 public readonly struct Payload : IDisposable
 {
-    private readonly byte[]? _rentedBuffer;
+    private readonly RentedBuffer? _rented;
 
     public ReadOnlyMemory<byte> Data { get; }
     public WebSocketMessageType Type { get; }
@@ -14,21 +14,37 @@ public readonly struct Payload : IDisposable
     {
         Data = data;
         Type = messageType;
-        _rentedBuffer = null;
+        _rented = null;
     }
 
     public Payload(byte[] rentedBuffer, int length, WebSocketMessageType messageType)
+        : this(rentedBuffer, length, messageType, ArrayPool<byte>.Shared)
+    {
+    }
+
+    internal Payload(byte[] rentedBuffer, int length, WebSocketMessageType messageType, ArrayPool<byte> pool)
     {
         Data = rentedBuffer.AsMemory(0, length);
         Type = messageType;
-        _rentedBuffer = rentedBuffer;
+        _rented = new RentedBuffer(rentedBuffer, pool);
     }
 
     public void Dispose()
     {
-        if (_rentedBuffer is not null)
+        _rented?.Release();
+    }
+
+    private sealed class RentedBuffer(byte[] buffer, ArrayPool<byte> pool)
+    {
+        private byte[]? _buffer = buffer;
+
+        public void Release()
         {
-            ArrayPool<byte>.Shared.Return(_rentedBuffer);
+            var owned = Interlocked.Exchange(ref _buffer, null);
+            if (owned is not null)
+            {
+                pool.Return(owned);
+            }
         }
     }
 }
