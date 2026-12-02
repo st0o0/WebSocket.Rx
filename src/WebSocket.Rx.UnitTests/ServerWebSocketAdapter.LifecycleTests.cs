@@ -9,13 +9,13 @@ public class ServerWebSocketAdapterLifecycleTests(ITestOutputHelper output) : Se
     public void Constructor_ShouldInitializeAdapter()
     {
         // Act
-        Adapter = new ReactiveWebSocketServer.ServerWebSocketAdapter(MockWebSocket,
+        _adapter = new ReactiveWebSocketServer.ServerWebSocketAdapter(_mockWebSocket,
             new Metadata(Guid.Empty, IPAddress.Any, 0));
 
         // Assert
-        Assert.Equal(MockWebSocket, Adapter.NativeServerSocket);
-        Assert.True(Adapter.IsStarted);
-        Assert.True(Adapter.IsRunning);
+        Assert.Equal(_mockWebSocket, _adapter.NativeServerSocket);
+        Assert.True(_adapter.IsStarted);
+        Assert.True(_adapter.IsRunning);
     }
 
     [Fact]
@@ -30,44 +30,44 @@ public class ServerWebSocketAdapterLifecycleTests(ITestOutputHelper output) : Se
     public void Dispose_CalledTwice_ShouldNotThrow()
     {
         // Arrange
-        Adapter = new ReactiveWebSocketServer.ServerWebSocketAdapter(MockWebSocket,
+        _adapter = new ReactiveWebSocketServer.ServerWebSocketAdapter(_mockWebSocket,
             new Metadata(Guid.Empty, IPAddress.Any, 0));
-        Adapter.Dispose();
+        _adapter.Dispose();
 
         // Act
-        var exception = Record.Exception(() => Adapter.Dispose());
+        var exception = Record.Exception(() => _adapter.Dispose());
 
         // Assert
         Assert.Null(exception);
     }
 
-    [Fact]
+    [Fact(Timeout = 5000)]
     public async Task DisposeAsync_ShouldMarkAsDisposed()
     {
         // Arrange
-        Adapter = new ReactiveWebSocketServer.ServerWebSocketAdapter(MockWebSocket,
+        _adapter = new ReactiveWebSocketServer.ServerWebSocketAdapter(_mockWebSocket,
             new Metadata(Guid.Empty, IPAddress.Any, 0));
 
         // Act
-        await Adapter.DisposeAsync();
+        await _adapter.DisposeAsync().AsTask().WaitAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.True(Adapter.IsDisposed);
+        Assert.True(_adapter.IsDisposed);
     }
 
-    [Fact]
+    [Fact(Timeout = 5000)]
     public async Task Dispose_MultipleTimes_ShouldBeIdempotent()
     {
         // Arrange
-        Adapter = new ReactiveWebSocketServer.ServerWebSocketAdapter(MockWebSocket,
+        _adapter = new ReactiveWebSocketServer.ServerWebSocketAdapter(_mockWebSocket,
             new Metadata(Guid.Empty, IPAddress.Any, 0));
 
         // Act
-        await Adapter.DisposeAsync();
-        await Adapter.DisposeAsync();
-        Adapter.Dispose();
+        await _adapter.DisposeAsync().AsTask().WaitAsync(TestContext.Current.CancellationToken);
+        await _adapter.DisposeAsync().AsTask().WaitAsync(TestContext.Current.CancellationToken);
+        _adapter.Dispose();
 
         // Assert
-        Assert.True(Adapter.IsDisposed);
+        Assert.True(_adapter.IsDisposed);
     }
 }

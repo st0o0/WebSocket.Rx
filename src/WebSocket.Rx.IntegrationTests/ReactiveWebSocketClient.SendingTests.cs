@@ -12,13 +12,13 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
     public async Task Send_String_WhenConnected_ShouldSendMessage()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
         var tcs = new TaskCompletionSource<string>();
-        Server.OnMessageReceived += msg => tcs.TrySetResult(msg);
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _server.OnMessageReceived += msg => tcs.TrySetResult(msg);
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         // Act
-        var result = Client.TrySend("Hello World".AsMemory(), WebSocketMessageType.Text);
+        var result = _client.TrySend("Hello World".AsMemory(), WebSocketMessageType.Text);
         var received = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
         // Assert
@@ -33,15 +33,15 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
     public async Task Send_ByteArray_WhenConnected_ShouldSendMessage()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
         var tcs = new TaskCompletionSource<byte[]>();
-        Server.OnBytesReceived += bytes => tcs.TrySetResult(bytes);
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _server.OnBytesReceived += bytes => tcs.TrySetResult(bytes);
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         var testData = new byte[] { 1, 2, 3, 4, 5 };
 
         // Act
-        var result = Client.TrySend(testData, WebSocketMessageType.Binary);
+        var result = _client.TrySend(testData, WebSocketMessageType.Binary);
         var received = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
         // Assert
@@ -56,10 +56,10 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
     public void Send_WhenNotRunning_ShouldReturnFalse()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
         // Act
-        var result = Client.TrySend("test".AsMemory(), WebSocketMessageType.Binary);
+        var result = _client.TrySend("test".AsMemory(), WebSocketMessageType.Binary);
 
         // Assert
         Assert.False(result);
@@ -69,11 +69,11 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
     public async Task Send_EmptyString_ShouldReturnFalse()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         // Act
-        var result = Client.TrySend("".AsMemory(), WebSocketMessageType.Text);
+        var result = _client.TrySend("".AsMemory(), WebSocketMessageType.Text);
 
         // Assert
         Assert.False(result);
@@ -83,13 +83,13 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
     public async Task SendInstant_String_WhenConnected_ShouldSendImmediately()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
         var tcs = new TaskCompletionSource<string>();
-        Server.OnBytesReceived += msg => tcs.TrySetResult(Encoding.UTF8.GetString(msg));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _server.OnBytesReceived += msg => tcs.TrySetResult(Encoding.UTF8.GetString(msg));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         // Act
-        await Client.SendInstantAsync("Instant".AsMemory(), WebSocketMessageType.Binary,
+        await _client.SendInstantAsync("Instant".AsMemory(), WebSocketMessageType.Binary,
             TestContext.Current.CancellationToken);
         var received = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
@@ -101,16 +101,16 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
     public async Task SendInstantAsync_ByteArray_WhenConnected_ShouldSendMessage()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         var tcs = new TaskCompletionSource<byte[]>();
-        Server.OnBytesReceived += bytes => tcs.TrySetResult(bytes);
+        _server.OnBytesReceived += bytes => tcs.TrySetResult(bytes);
 
         var testData = new byte[] { 5, 4, 3, 2, 1 };
 
         // Act
-        var result = await Client.SendInstantAsync(testData, WebSocketMessageType.Binary,
+        var result = await _client.SendInstantAsync(testData, WebSocketMessageType.Binary,
             TestContext.Current.CancellationToken);
         var receivedBytes = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
@@ -126,14 +126,14 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
     public async Task SendAsBinaryAsync_String_WhenConnected_ShouldSendMessageAsBinary()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         var tcs = new TaskCompletionSource<byte[]>();
-        Server.OnBytesReceived += bytes => tcs.TrySetResult(bytes);
+        _server.OnBytesReceived += bytes => tcs.TrySetResult(bytes);
 
         // Act
-        var result = await Client.SendAsync("BinaryString".AsMemory(), WebSocketMessageType.Binary,
+        var result = await _client.SendAsync("BinaryString".AsMemory(), WebSocketMessageType.Binary,
             TestContext.Current.CancellationToken);
         var receivedBytes = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
@@ -141,7 +141,7 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
         Assert.Multiple(() =>
         {
             Assert.True(result);
-            Assert.Equal(Client.MessageEncoding.GetBytes("BinaryString"), receivedBytes);
+            Assert.Equal(_client.MessageEncoding.GetBytes("BinaryString"), receivedBytes);
         });
     }
 
@@ -149,14 +149,14 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
     public async Task SendAsTextAsync_String_WhenConnected_ShouldSendMessageAsText()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         var tcs = new TaskCompletionSource<string>();
-        Server.OnMessageReceived += msg => tcs.TrySetResult(msg);
+        _server.OnMessageReceived += msg => tcs.TrySetResult(msg);
 
         // Act
-        var result = await Client.SendAsync("Hello Text".AsMemory(), WebSocketMessageType.Text,
+        var result = await _client.SendAsync("Hello Text".AsMemory(), WebSocketMessageType.Text,
             TestContext.Current.CancellationToken);
         var receivedText = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
@@ -172,10 +172,10 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
     public async Task SendInstant_Observable_ShouldSendMessages()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
         var receivedMessages = new ConcurrentQueue<string>();
         var tcs = new TaskCompletionSource<bool>();
-        Server.OnBytesReceived += bytes =>
+        _server.OnBytesReceived += bytes =>
         {
             receivedMessages.Enqueue(Encoding.UTF8.GetString(bytes));
             if (receivedMessages.Count >= 2)
@@ -183,13 +183,13 @@ public class ReactiveWebSocketClientSendingTests(ITestOutputHelper output) : Rea
                 tcs.TrySetResult(true);
             }
         };
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         var messages = Observable.Return(Message.Create("Msg1"u8.ToArray()))
             .Concat(Observable.Return(Message.Create("Msg2"u8.ToArray())));
 
         // Act
-        using var subscription = Client.SendInstant(messages).Subscribe();
+        using var subscription = _client.SendInstant(messages).Subscribe();
         await tcs.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
         // Assert

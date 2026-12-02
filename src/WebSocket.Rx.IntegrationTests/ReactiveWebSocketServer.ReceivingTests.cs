@@ -12,17 +12,17 @@ public class ReactiveWebSocketServerReceivingTests(ITestOutputHelper output) : R
     {
         // Arrange
         using var client = await ConnectClientAsync(TestContext.Current.CancellationToken);
-        var messageTask = WaitForEventAsync(Server.Messages);
+        var messageTask = WaitForEventAsync(_server.Messages);
 
         // Act
-        await SendTextAsync(client, "Hello Server", TestContext.Current.CancellationToken);
+        await SendTextAsync(client, "Hello _server", TestContext.Current.CancellationToken);
 
         // Assert
         var receivedMessage = await messageTask.ConfigureAwait(true);
         Assert.Multiple(() =>
         {
             Assert.NotNull(receivedMessage);
-            Assert.Equal("Hello Server", receivedMessage.Message.Text.ToString());
+            Assert.Equal("Hello _server", receivedMessage.Message.Text.ToString());
             Assert.NotNull(receivedMessage.Metadata);
         });
     }
@@ -32,7 +32,7 @@ public class ReactiveWebSocketServerReceivingTests(ITestOutputHelper output) : R
     {
         // Arrange
         using var client = await ConnectClientAsync(TestContext.Current.CancellationToken);
-        var messageTask = WaitForEventAsync(Server.Messages);
+        var messageTask = WaitForEventAsync(_server.Messages);
         var binaryData = new byte[] { 1, 2, 3, 4, 5 };
 
         // Act
@@ -56,11 +56,11 @@ public class ReactiveWebSocketServerReceivingTests(ITestOutputHelper output) : R
     {
         // Arrange
         var messages = new ConcurrentQueue<ServerMessage>();
-        using var subscription = Server.Messages.Subscribe(messages.Enqueue);
+        using var subscription = _server.Messages.Subscribe(messages.Enqueue);
         using var client = await ConnectClientAsync(TestContext.Current.CancellationToken);
 
         // Act
-        var receiveTask = WaitForEventAsync(Server.Messages, _ => messages.Count == 2);
+        var receiveTask = WaitForEventAsync(_server.Messages, _ => messages.Count == 2);
         await SendTextAsync(client, "Message 1", TestContext.Current.CancellationToken);
         await SendTextAsync(client, "Message 2", TestContext.Current.CancellationToken);
 
@@ -81,7 +81,7 @@ public class ReactiveWebSocketServerReceivingTests(ITestOutputHelper output) : R
     {
         // Arrange
         using var client = await ConnectClientAsync(TestContext.Current.CancellationToken);
-        var messageTask = WaitForEventAsync(Server.Messages);
+        var messageTask = WaitForEventAsync(_server.Messages);
         var largeData = new byte[1024 * 1024]; // 1MB
         new Random().NextBytes(largeData);
 
@@ -102,7 +102,7 @@ public class ReactiveWebSocketServerReceivingTests(ITestOutputHelper output) : R
     {
         // Arrange
         using var client = await ConnectClientAsync(TestContext.Current.CancellationToken);
-        var messageTask = WaitForEventAsync(Server.Messages);
+        var messageTask = WaitForEventAsync(_server.Messages);
 
         // Act
         await client.SendAsync(
@@ -122,7 +122,7 @@ public class ReactiveWebSocketServerReceivingTests(ITestOutputHelper output) : R
         // Arrange
         using var client = await ConnectClientAsync(TestContext.Current.CancellationToken);
         var receivedTexts = new ConcurrentQueue<string>();
-        using var subscription = Server.Messages.Subscribe(msg =>
+        using var subscription = _server.Messages.Subscribe(msg =>
         {
             if (!msg.Message.Text.IsEmpty)
             {
@@ -131,7 +131,7 @@ public class ReactiveWebSocketServerReceivingTests(ITestOutputHelper output) : R
         });
 
         // Act
-        var receiveTask = WaitForEventAsync(Server.Messages, _ => receivedTexts.Count == 100);
+        var receiveTask = WaitForEventAsync(_server.Messages, _ => receivedTexts.Count == 100);
         for (var i = 0; i < 100; i++)
         {
             await SendTextAsync(client, $"Message {i}", TestContext.Current.CancellationToken);
@@ -153,10 +153,10 @@ public class ReactiveWebSocketServerReceivingTests(ITestOutputHelper output) : R
         // Arrange
         using var client = await ConnectClientAsync(TestContext.Current.CancellationToken);
         var messageCount = 0;
-        using var subscription = Server.Messages.Subscribe(_ => Interlocked.Increment(ref messageCount));
+        using var subscription = _server.Messages.Subscribe(_ => Interlocked.Increment(ref messageCount));
 
         // Act
-        var receiveTask = WaitForEventAsync(Server.Messages, _ => messageCount == 500);
+        var receiveTask = WaitForEventAsync(_server.Messages, _ => messageCount == 500);
         var tasks = Enumerable.Range(0, 500).Select(i => SendTextAsync(client, $"msg{i}", TestContext.Current.CancellationToken));
         await Task.WhenAll(tasks);
 

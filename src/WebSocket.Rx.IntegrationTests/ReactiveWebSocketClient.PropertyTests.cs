@@ -10,15 +10,15 @@ public class ReactiveWebSocketClientPropertyTests(ITestOutputHelper output) : Re
     public void Properties_DefaultValues_ShouldBeCorrect()
     {
         // Arrange & Act
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.Equal(TimeSpan.FromSeconds(10), Client.ConnectTimeout);
-            Assert.True(Client.IsReconnectionEnabled);
-            Assert.True(Client.IsTextMessageConversionEnabled);
-            Assert.Equal(Encoding.UTF8, Client.MessageEncoding);
+            Assert.Equal(TimeSpan.FromSeconds(10), _client.ConnectTimeout);
+            Assert.True(_client.IsReconnectionEnabled);
+            Assert.True(_client.IsTextMessageConversionEnabled);
+            Assert.Equal(Encoding.UTF8, _client.MessageEncoding);
         });
     }
 
@@ -26,16 +26,16 @@ public class ReactiveWebSocketClientPropertyTests(ITestOutputHelper output) : Re
     public async Task NativeClient_WhenConnected_ShouldNotBeNull()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
         // Act
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.NotNull(Client.NativeClient);
-            Assert.Equal(WebSocketState.Open, Client.NativeClient.State);
+            Assert.NotNull(_client.NativeClient);
+            Assert.Equal(WebSocketState.Open, _client.NativeClient.State);
         });
     }
 
@@ -43,13 +43,13 @@ public class ReactiveWebSocketClientPropertyTests(ITestOutputHelper output) : Re
     public async Task SenderRunning_WhenConnected_ShouldBeTrue()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
         // Act
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
         await Task.Yield();
 
         // Assert
-        Assert.True(Client.SenderRunning);
+        Assert.True(_client.SenderRunning);
     }
 }

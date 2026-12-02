@@ -11,7 +11,7 @@ public class ResourceLeakTests(ITestOutputHelper output) : ReactiveWebSocketServ
         var ct = TestContext.Current.CancellationToken;
         for (var i = 0; i < 50; i++)
         {
-            var client = new ReactiveWebSocketClient(new Uri(WebSocketUrl));
+            var client = new ReactiveWebSocketClient(new Uri(_webSocketUrl));
             await client.DisposeAsync();
         }
 

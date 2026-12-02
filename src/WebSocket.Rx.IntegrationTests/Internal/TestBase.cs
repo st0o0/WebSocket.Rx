@@ -4,7 +4,7 @@ namespace WebSocket.Rx.IntegrationTests.Internal;
 
 public abstract class TestBase(ITestOutputHelper output)
 {
-    protected readonly ITestOutputHelper Output = output;
+    protected readonly ITestOutputHelper _output = output;
     protected const int DefaultHelperTimeoutMs = 30000;
 
     protected async Task<T> WaitForEventAsync<T>(
@@ -20,7 +20,7 @@ public abstract class TestBase(ITestOutputHelper output)
             var msg = $"Event {typeof(T).Name} not received within {timeout}ms";
             try
             {
-                Output.WriteLine($"[TIMEOUT] {msg}");
+                _output.WriteLine($"[TIMEOUT] {msg}");
             }
             catch (Exception ex)
             {
@@ -54,7 +54,7 @@ public abstract class TestBase(ITestOutputHelper output)
             var msg = $"Condition not met within {timeout}ms";
             try
             {
-                Output.WriteLine($"[TIMEOUT] {msg}");
+                _output.WriteLine($"[TIMEOUT] {msg}");
             }
             catch (Exception ex)
             {
@@ -70,7 +70,7 @@ public abstract class TestBase(ITestOutputHelper output)
         }
 
         // Fallback polling for robustness
-        using var intervalSubscription = Observable.Interval(TimeSpan.FromMilliseconds(50)).Subscribe(_ =>
+        using var intervalSubscription = Observable.Interval(TimeSpan.FromMilliseconds(5)).Subscribe(_ =>
         {
             try
             {
@@ -126,23 +126,31 @@ public abstract class TestBase(ITestOutputHelper output)
         string? errorMessage = null)
     {
         timeout ??= TimeSpan.FromMilliseconds(DefaultHelperTimeoutMs);
-        var endTime = DateTime.UtcNow.Add(timeout.Value);
-        var count = 0;
 
-        while (!condition() && DateTime.UtcNow < endTime)
+        if (!condition())
         {
-            await Task.Yield();
-            count++;
-            if (count % 100 == 0) // Log every 1 second
+            using var cts = new CancellationTokenSource(timeout.Value);
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(2));
+            try
             {
-                Output.WriteLine($"Still waiting for condition... ({count * 10}ms elapsed)");
+                while (await timer.WaitForNextTickAsync(cts.Token).ConfigureAwait(false))
+                {
+                    if (condition())
+                    {
+                        return;
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
+                _output.WriteLine($"Condition polling stopped after {timeout.Value.TotalSeconds}s");
             }
         }
 
         if (!condition())
         {
             var msg = errorMessage ?? $"Condition was not met within {timeout.Value.TotalSeconds}s";
-            Output.WriteLine($"[TIMEOUT] {msg}");
+            _output.WriteLine($"[TIMEOUT] {msg}");
             throw new TimeoutException(msg);
         }
     }

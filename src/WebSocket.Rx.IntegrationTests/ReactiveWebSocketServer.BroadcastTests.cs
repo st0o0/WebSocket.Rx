@@ -9,11 +9,11 @@ public class ReactiveWebSocketServerBroadcastTests(ITestOutputHelper output) : R
     public async Task BroadcastInstantAsync_WithMultipleClients_ShouldSendToAll()
     {
         // Arrange
-        var connectionTask1 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 1);
+        var connectionTask1 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 1);
         using var client1 = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask1.ConfigureAwait(true);
 
-        var connectionTask2 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 2);
+        var connectionTask2 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 2);
         using var client2 = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask2.ConfigureAwait(true);
 
@@ -21,7 +21,7 @@ public class ReactiveWebSocketServerBroadcastTests(ITestOutputHelper output) : R
         var receiveTask2 = ReceiveTextAsync(client2, TestContext.Current.CancellationToken);
 
         // Act
-        await Server.BroadcastInstantAsync("Broadcast Message".AsMemory(), WebSocketMessageType.Binary,
+        await _server.BroadcastInstantAsync("Broadcast Message".AsMemory(), WebSocketMessageType.Binary,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -33,7 +33,7 @@ public class ReactiveWebSocketServerBroadcastTests(ITestOutputHelper output) : R
     public async Task BroadcastInstantAsync_WithNoClients_ShouldReturnTrue()
     {
         // Act
-        var result = await Server.BroadcastInstantAsync("test".AsMemory(), WebSocketMessageType.Binary,
+        var result = await _server.BroadcastInstantAsync("test".AsMemory(), WebSocketMessageType.Binary,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -44,12 +44,12 @@ public class ReactiveWebSocketServerBroadcastTests(ITestOutputHelper output) : R
     public async Task BroadcastInstantAsync_WithSingleClient_ShouldSendCorrectly()
     {
         // Arrange
-        var connectionTask = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 1);
+        var connectionTask = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 1);
         using var client = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask.ConfigureAwait(true);
 
         // Act
-        await Server.BroadcastInstantAsync("Single Broadcast".AsMemory(), WebSocketMessageType.Binary,
+        await _server.BroadcastInstantAsync("Single Broadcast".AsMemory(), WebSocketMessageType.Binary,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -61,17 +61,17 @@ public class ReactiveWebSocketServerBroadcastTests(ITestOutputHelper output) : R
     public async Task BroadcastInstantAsync_ByteArray_ShouldSendToAll()
     {
         // Arrange
-        var connectionTask1 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 1);
+        var connectionTask1 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 1);
         using var client1 = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask1.ConfigureAwait(true);
 
-        var connectionTask2 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 2);
+        var connectionTask2 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 2);
         using var client2 = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask2.ConfigureAwait(true);
         var binaryData = new byte[] { 10, 20, 30 };
 
         // Act
-        await Server.BroadcastInstantAsync(binaryData, WebSocketMessageType.Binary,
+        await _server.BroadcastInstantAsync(binaryData, WebSocketMessageType.Binary,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -88,16 +88,16 @@ public class ReactiveWebSocketServerBroadcastTests(ITestOutputHelper output) : R
     public async Task BroadcastAsBinaryAsync_WithMultipleClients_ShouldSendToAll()
     {
         // Arrange
-        var connectionTask1 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 1);
+        var connectionTask1 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 1);
         using var client1 = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask1.ConfigureAwait(true);
 
-        var connectionTask2 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 2);
+        var connectionTask2 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 2);
         using var client2 = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask2.ConfigureAwait(true);
 
         // Act
-        await Server.BroadcastAsync("Binary Broadcast".AsMemory(), WebSocketMessageType.Binary,
+        await _server.BroadcastAsync("Binary Broadcast".AsMemory(), WebSocketMessageType.Binary,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -109,16 +109,16 @@ public class ReactiveWebSocketServerBroadcastTests(ITestOutputHelper output) : R
     public async Task BroadcastAsTextAsync_WithMultipleClients_ShouldSendToAll()
     {
         // Arrange
-        var connectionTask1 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 1);
+        var connectionTask1 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 1);
         using var client1 = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask1.ConfigureAwait(true);
 
-        var connectionTask2 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 2);
+        var connectionTask2 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 2);
         using var client2 = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask2.ConfigureAwait(true);
 
         // Act
-        await Server.BroadcastAsync("Text Broadcast".AsMemory(), WebSocketMessageType.Text,
+        await _server.BroadcastAsync("Text Broadcast".AsMemory(), WebSocketMessageType.Text,
             TestContext.Current.CancellationToken);
 
         // Assert

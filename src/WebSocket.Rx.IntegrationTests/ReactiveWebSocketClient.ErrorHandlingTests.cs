@@ -13,11 +13,11 @@ public class ReactiveWebSocketClientErrorHandlingTests(ITestOutputHelper output)
     public async Task Send_EmptyByteArray_ShouldReturnFalse()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         // Act
-        var result = Client.TrySend(new ReadOnlyMemory<byte>([]), WebSocketMessageType.Binary);
+        var result = _client.TrySend(new ReadOnlyMemory<byte>([]), WebSocketMessageType.Binary);
 
         // Assert
         Assert.False(result);
@@ -27,11 +27,11 @@ public class ReactiveWebSocketClientErrorHandlingTests(ITestOutputHelper output)
     public async Task SendAsText_EmptyByteArray_ShouldReturnFalse()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         // Act
-        var result = Client.TrySend(new ReadOnlyMemory<char>([]), WebSocketMessageType.Text);
+        var result = _client.TrySend(new ReadOnlyMemory<char>([]), WebSocketMessageType.Text);
 
         // Assert
         Assert.False(result);
@@ -41,14 +41,14 @@ public class ReactiveWebSocketClientErrorHandlingTests(ITestOutputHelper output)
     public async Task SendInstant_WhenNotConnected_ShouldNotThrow()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(InvalidUrl));
+        _client = new ReactiveWebSocketClient(new Uri(InvalidUrl));
 
         // Act & Assert
         var exception = await Record.ExceptionAsync(async () =>
         {
-            await Client.SendInstantAsync("test".AsMemory(), WebSocketMessageType.Binary,
+            await _client.SendInstantAsync("test".AsMemory(), WebSocketMessageType.Binary,
                 TestContext.Current.CancellationToken).ConfigureAwait(false);
-            await Client.SendInstantAsync(new byte[] { 1, 2, 3 }, WebSocketMessageType.Binary,
+            await _client.SendInstantAsync(new byte[] { 1, 2, 3 }, WebSocketMessageType.Binary,
                 TestContext.Current.CancellationToken).ConfigureAwait(false);
         });
         Assert.Null(exception);
@@ -58,13 +58,13 @@ public class ReactiveWebSocketClientErrorHandlingTests(ITestOutputHelper output)
     public async Task ConnectTimeout_WhenServerNotResponding_ShouldTimeout()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(InvalidUrl));
-        Client.ConnectTimeout = TimeSpan.FromMilliseconds(50);
+        _client = new ReactiveWebSocketClient(new Uri(InvalidUrl));
+        _client.ConnectTimeout = TimeSpan.FromMilliseconds(50);
 
-        var errorTask = WaitForEventAsync(Client.ErrorOccurred, e => e.Source == ErrorSource.Connection);
+        var errorTask = WaitForEventAsync(_client.ErrorOccurred, e => e.Source == ErrorSource.Connection);
 
         // Act
-        await Client.StartAsync(TestContext.Current.CancellationToken);
+        await _client.StartAsync(TestContext.Current.CancellationToken);
         var error = await errorTask.ConfigureAwait(true);
 
         // Assert
@@ -75,27 +75,33 @@ public class ReactiveWebSocketClientErrorHandlingTests(ITestOutputHelper output)
     public async Task DisconnectionHappened_WithException_ShouldIncludeException()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(InvalidUrl));
-        Client.ConnectTimeout = TimeSpan.FromMilliseconds(50);
+        // The endpoint closes every connection at once, so the default ConnectTimeout cannot win
+        // the race and the failure is always a WebSocketException.
+        using var endpoint = new RejectingEndpoint();
+        _client = new ReactiveWebSocketClient(endpoint.WebSocketUri);
 
-        var errorTask = WaitForEventAsync(Client.ErrorOccurred);
+        var errorTask = WaitForEventAsync(_client.ErrorOccurred);
 
         // Act
-        await Client.StartAsync(TestContext.Current.CancellationToken);
+        await _client.StartAsync(TestContext.Current.CancellationToken);
         var error = await errorTask.ConfigureAwait(true);
 
         // Assert
-        Assert.NotNull(error.Exception);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(ErrorSource.Connection, error.Source);
+            Assert.IsType<WebSocketException>(error.Exception);
+        });
     }
 
     [Fact]
     public void Send_NullString_ShouldReturnFalse()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(InvalidUrl));
+        _client = new ReactiveWebSocketClient(new Uri(InvalidUrl));
 
         // Act
-        var result = Client.TrySend((ReadOnlyMemory<char>)null!, WebSocketMessageType.Text);
+        var result = _client.TrySend((ReadOnlyMemory<char>)null!, WebSocketMessageType.Text);
 
         // Assert
         Assert.False(result);
@@ -105,12 +111,12 @@ public class ReactiveWebSocketClientErrorHandlingTests(ITestOutputHelper output)
     public async Task SendInstant_NullString_ShouldNotThrow()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         // Act & Assert
         var exception = await Record.ExceptionAsync(() =>
-            Client.SendInstantAsync((ReadOnlyMemory<char>)null!, WebSocketMessageType.Binary,
+            _client.SendInstantAsync((ReadOnlyMemory<char>)null!, WebSocketMessageType.Binary,
                 TestContext.Current.CancellationToken));
         Assert.Null(exception);
     }

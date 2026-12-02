@@ -8,51 +8,61 @@ namespace WebSocket.Rx.IntegrationTests.Internal;
 
 public class WebSocketTestServer(int? port = null) : IAsyncDisposable
 {
+    private sealed class Connection(CancellationTokenSource cts)
+    {
+        public CancellationTokenSource Cts { get; } = cts;
+        public System.Net.WebSockets.WebSocket? Socket { get; set; }
+        public Task Handler { get; set; } = Task.CompletedTask;
+    }
+
     private readonly int? _requestedPort = port;
     private readonly HttpListener _httpListener = new();
-    private readonly ConcurrentBag<System.Net.WebSockets.WebSocket> _clients = [];
+    private readonly ConcurrentDictionary<Connection, byte> _connections = new();
     private readonly CancellationTokenSource _cts = new();
     private Task? _serverTask;
+    private int _connectionsToDrop;
+    private int _droppedConnections;
 
     public int Port { get; private set; } = port ?? 0;
     public string Url => $"http://127.0.0.1:{Port}/";
     public string WebSocketUrl => $"ws://127.0.0.1:{Port}/";
-    public int ClientCount => _clients.Count(c => c.State == WebSocketState.Open);
+    public int ClientCount => _connections.Keys.Count(c => c.Socket?.State == WebSocketState.Open);
+    public int ConnectionsToDrop { set => Volatile.Write(ref _connectionsToDrop, value); }
+    public int DroppedConnections => Volatile.Read(ref _droppedConnections);
     public event Action<string>? OnMessageReceived;
     public event Action<byte[]>? OnBytesReceived;
 
-    public async Task StartAsync()
+    public Task StartAsync()
     {
-        const int maxRetries = 10;
-        for (var i = 0; i < maxRetries; i++)
+        if (_requestedPort is { } fixedPort)
         {
+            Port = fixedPort;
+            StartListener();
+            return Task.CompletedTask;
+        }
+
+        const int maxAttempts = 10;
+        for (var attempt = 1; ; attempt++)
+        {
+            Port = GetAvailablePort();
             try
             {
-                if (Port == 0 || (i > 0 && _requestedPort is null))
-                {
-                    Port = GetAvailablePort();
-                }
-
-                _httpListener.Prefixes.Clear();
-                _httpListener.Prefixes.Add(Url);
-                _httpListener.Start();
-                _serverTask = Task.Run(() => AcceptConnectionsAsync(_cts.Token));
-                return;
+                StartListener();
+                return Task.CompletedTask;
             }
-            catch (HttpListenerException) when (i < maxRetries - 1)
+            catch (HttpListenerException ex) when (attempt < maxAttempts)
             {
-                await Task.Delay(100).ConfigureAwait(false);
+                System.Diagnostics.Trace.WriteLine($"Test server start on port {Port} failed: {ex.Message}");
             }
         }
+    }
 
-        // Final attempt that will throw if it fails
-        if (!_httpListener.IsListening)
-        {
-            _httpListener.Prefixes.Clear();
-            _httpListener.Prefixes.Add(Url);
-            _httpListener.Start();
-            _serverTask = Task.Run(() => AcceptConnectionsAsync(_cts.Token));
-        }
+    private void StartListener()
+    {
+        _httpListener.Prefixes.Clear();
+        _httpListener.Prefixes.Add(Url);
+        _httpListener.Start();
+        _serverTask = Task.Run(() => AcceptConnectionsAsync(_cts.Token));
     }
 
     private async Task AcceptConnectionsAsync(CancellationToken cancellationToken)
@@ -65,7 +75,9 @@ public class WebSocketTestServer(int? port = null) : IAsyncDisposable
 
                 if (context.Request.IsWebSocketRequest)
                 {
-                    _ = HandleWebSocketConnectionAsync(context, cancellationToken);
+                    var connection = new Connection(CancellationTokenSource.CreateLinkedTokenSource(cancellationToken));
+                    _connections.TryAdd(connection, 0);
+                    connection.Handler = HandleWebSocketConnectionAsync(context, connection);
                 }
                 else
                 {
@@ -84,17 +96,23 @@ public class WebSocketTestServer(int? port = null) : IAsyncDisposable
         }
     }
 
-    private async Task HandleWebSocketConnectionAsync(HttpListenerContext context, CancellationToken cancellationToken)
+    private async Task HandleWebSocketConnectionAsync(HttpListenerContext context, Connection connection)
     {
         WebSocketContext? wsContext = null;
 
         try
         {
             wsContext = await context.AcceptWebSocketAsync(null).ConfigureAwait(false);
-            var webSocket = wsContext.WebSocket;
-            _clients.Add(webSocket);
+            connection.Socket = wsContext.WebSocket;
 
-            await ReceiveLoopAsync(webSocket, cancellationToken).ConfigureAwait(false);
+            if (Interlocked.Decrement(ref _connectionsToDrop) >= 0)
+            {
+                wsContext.WebSocket.Abort();
+                Interlocked.Increment(ref _droppedConnections);
+                return;
+            }
+
+            await ReceiveLoopAsync(wsContext.WebSocket, connection.Cts.Token).ConfigureAwait(false);
         }
         catch (Exception)
         {
@@ -152,45 +170,26 @@ public class WebSocketTestServer(int? port = null) : IAsyncDisposable
         }
     }
 
-    public async Task SendToAllAsync(string message)
-    {
-        var bytes = Encoding.UTF8.GetBytes(message);
+    public Task SendToAllAsync(string message)
+        => SendToAllAsync(Encoding.UTF8.GetBytes(message), WebSocketMessageType.Text);
 
-        foreach (var client in _clients)
+    public Task SendBinaryToAllAsync(byte[] data)
+        => SendToAllAsync(data, WebSocketMessageType.Binary);
+
+    private async Task SendToAllAsync(byte[] data, WebSocketMessageType type)
+    {
+        foreach (var client in _connections.Keys.Select(c => c.Socket))
         {
-            if (client.State is not WebSocketState.Open)
+            if (client?.State is not WebSocketState.Open)
             {
                 continue;
             }
-            try
-            {
-                await client.SendAsync(
-                    new ArraySegment<byte>(bytes),
-                    WebSocketMessageType.Text,
-                    true,
-                    CancellationToken.None
-                ).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}");
-            }
-        }
-    }
 
-    public async Task SendBinaryToAllAsync(byte[] data)
-    {
-        foreach (var client in _clients)
-        {
-            if (client.State is not WebSocketState.Open)
-            {
-                continue;
-            }
             try
             {
                 await client.SendAsync(
                     new ArraySegment<byte>(data),
-                    WebSocketMessageType.Binary,
+                    type,
                     true,
                     CancellationToken.None
                 ).ConfigureAwait(false);
@@ -202,38 +201,31 @@ public class WebSocketTestServer(int? port = null) : IAsyncDisposable
         }
     }
 
-    public Task DisconnectAllAsync()
+    public async Task DisconnectAllAsync()
     {
-        var clientsCopy = _clients.ToList();
-        foreach (var client in clientsCopy)
+        // Each receive loop owns its socket: cancelling the loop makes it abort and dispose the
+        // socket itself, so no second thread calls Abort() on a socket with a pending receive.
+        var connections = _connections.Keys.ToList();
+        foreach (var connection in connections)
         {
-            try
-            {
-                if (client.State is WebSocketState.Open or WebSocketState.CloseReceived)
-                {
-                    client.Abort();
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}");
-            }
+            await connection.Cts.CancelAsync().ConfigureAwait(false);
         }
 
-        foreach (var client in clientsCopy)
+        try
         {
-            try
-            {
-                client.Dispose();
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}");
-            }
+            await Task.WhenAll(connections.Select(c => c.Handler)).WaitAsync(TimeSpan.FromSeconds(5))
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}");
         }
 
-        _clients.Clear();
-        return Task.CompletedTask;
+        foreach (var connection in connections)
+        {
+            _connections.TryRemove(connection, out _);
+            connection.Cts.Dispose();
+        }
     }
 
     private static int GetAvailablePort()
@@ -254,17 +246,8 @@ public class WebSocketTestServer(int? port = null) : IAsyncDisposable
             return;
         }
 
-        await _cts.CancelAsync().ConfigureAwait(false);
-
-        try
-        {
-            await DisconnectAllAsync().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}");
-        }
-
+        // Stop listening before dropping connections, otherwise a client that reconnects right after the
+        // drop can still be accepted by this dying server.
         try
         {
             _httpListener.Stop();
@@ -275,7 +258,7 @@ public class WebSocketTestServer(int? port = null) : IAsyncDisposable
             System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}");
         }
 
-        _cts.Dispose();
+        await _cts.CancelAsync().ConfigureAwait(false);
 
         if (_serverTask != null)
         {
@@ -288,6 +271,9 @@ public class WebSocketTestServer(int? port = null) : IAsyncDisposable
                 System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}");
             }
         }
+
+        await DisconnectAllAsync().ConfigureAwait(false);
+        _cts.Dispose();
 
         GC.SuppressFinalize(this);
     }

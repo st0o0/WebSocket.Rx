@@ -70,14 +70,14 @@ public class ReactiveWebSocketServerLifecycleTests(ITestOutputHelper output) : R
     public async Task Should_Disconnect_All_Clients_On_Stop()
     {
         // Arrange
-        var connectionTask1 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 1);
-        using var client1 = new ReactiveWebSocketClient(new Uri(WebSocketUrl))
+        var connectionTask1 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 1);
+        using var client1 = new ReactiveWebSocketClient(new Uri(_webSocketUrl))
         { IsReconnectionEnabled = false };
         await client1.StartOrFailAsync(TestContext.Current.CancellationToken);
         await connectionTask1.ConfigureAwait(true);
 
-        var connectionTask2 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount == 2);
-        using var client2 = new ReactiveWebSocketClient(new Uri(WebSocketUrl))
+        var connectionTask2 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount == 2);
+        using var client2 = new ReactiveWebSocketClient(new Uri(_webSocketUrl))
         { IsReconnectionEnabled = false };
         await client2.StartOrFailAsync(TestContext.Current.CancellationToken);
         await connectionTask2.ConfigureAwait(true);
@@ -88,12 +88,57 @@ public class ReactiveWebSocketServerLifecycleTests(ITestOutputHelper output) : R
         await client2.StopOrFailAsync(WebSocketCloseStatus.NormalClosure, "test",
             TestContext.Current.CancellationToken);
 
-        await WaitForConditionAsync(() => Server.ClientCount == 0);
-        await Server.StopAsync(WebSocketCloseStatus.NormalClosure, "Server stopping",
+        await WaitForConditionAsync(() => _server.ClientCount == 0);
+        await _server.StopAsync(WebSocketCloseStatus.NormalClosure, "_server stopping",
             TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(0, Server.ClientCount);
+        Assert.Equal(0, _server.ClientCount);
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task Should_Stop_Without_Deadlock_When_Clients_Are_Receiving()
+    {
+        // Arrange
+        const int rounds = 20;
+        const int clientsPerRound = 4;
+        var ct = TestContext.Current.CancellationToken;
+
+        for (var round = 0; round < rounds; round++)
+        {
+            var url = $"http://127.0.0.1:{GetAvailablePort()}/";
+            var server = new ReactiveWebSocketServer(url);
+            await server.StartAsync(ct).ConfigureAwait(true);
+            var clients = new List<ClientWebSocket>();
+            var receives = new List<Task>();
+            for (var i = 0; i < clientsPerRound; i++)
+            {
+                var expected = i + 1;
+                var connected = WaitUntilAsync(server.ClientConnected, () => server.ClientCount == expected);
+                var client = new ClientWebSocket();
+                clients.Add(client);
+                await client.ConnectAsync(new Uri(url.Replace("http://", "ws://")), ct).ConfigureAwait(true);
+                await connected.ConfigureAwait(true);
+                receives.Add(AnswerCloseFrameAsync(client, ct));
+            }
+
+            // Act
+            var stopped = await server.StopAsync(WebSocketCloseStatus.NormalClosure, "stop", ct).ConfigureAwait(true);
+
+            // Assert
+            await Task.WhenAll(receives).ConfigureAwait(true);
+            Assert.True(stopped);
+            Assert.Equal(0, server.ClientCount);
+            clients.ForEach(c => c.Dispose());
+            await server.DisposeAsync().ConfigureAwait(true);
+        }
+    }
+
+    private static async Task AnswerCloseFrameAsync(ClientWebSocket client, CancellationToken ct)
+    {
+        var result = await client.ReceiveAsync(new byte[16], ct).ConfigureAwait(false);
+        Assert.Equal(WebSocketMessageType.Close, result.MessageType);
+        await client.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "bye", ct).ConfigureAwait(false);
     }
 
     [Fact(Timeout = 15000)]
@@ -261,7 +306,7 @@ public class ReactiveWebSocketServerLifecycleTests(ITestOutputHelper output) : R
         return;
 
         // Arrange & Act
-        void CreateAndAbandonServer()
+        static void CreateAndAbandonServer()
         {
             _ = new ReactiveWebSocketServer($"http://localhost:{GetAvailablePort()}/");
         }

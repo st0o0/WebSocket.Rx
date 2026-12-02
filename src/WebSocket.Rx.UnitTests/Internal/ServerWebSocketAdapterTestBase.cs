@@ -6,21 +6,21 @@ namespace WebSocket.Rx.UnitTests.Internal;
 public abstract class ServerWebSocketAdapterTestBase(ITestOutputHelper output) : TestBase(output), IAsyncLifetime
 {
     protected readonly System.Net.WebSockets.WebSocket
-        MockWebSocket = Substitute.For<System.Net.WebSockets.WebSocket>();
+        _mockWebSocket = Substitute.For<System.Net.WebSockets.WebSocket>();
 
-    protected ReactiveWebSocketServer.ServerWebSocketAdapter? Adapter;
+    protected ReactiveWebSocketServer.ServerWebSocketAdapter? _adapter;
 
     public async ValueTask InitializeAsync()
     {
-        MockWebSocket.State.Returns(WebSocketState.Open);
+        _mockWebSocket.State.Returns(WebSocketState.Open);
         await Task.CompletedTask.ConfigureAwait(false);
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (Adapter is not null)
+        if (_adapter is not null)
         {
-            await Adapter.DisposeAsync().ConfigureAwait(false);
+            await _adapter.DisposeAsync().ConfigureAwait(false);
         }
     }
 }

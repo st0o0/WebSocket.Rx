@@ -7,9 +7,9 @@ namespace WebSocket.Rx.IntegrationTests.Internal;
 
 public abstract class ReactiveWebSocketServerTestBase(ITestOutputHelper output) : TestBase(output), IAsyncLifetime
 {
-    protected ReactiveWebSocketServer Server = null!;
-    protected string ServerUrl = string.Empty;
-    protected string WebSocketUrl = string.Empty;
+    protected ReactiveWebSocketServer _server = null!;
+    protected string _serverUrl = string.Empty;
+    protected string _webSocketUrl = string.Empty;
 
     public async ValueTask InitializeAsync()
     {
@@ -19,24 +19,23 @@ public abstract class ReactiveWebSocketServerTestBase(ITestOutputHelper output) 
             try
             {
                 var port = GetAvailablePort();
-                ServerUrl = $"http://127.0.0.1:{port}/";
-                WebSocketUrl = ServerUrl.Replace("http://", "ws://");
-                Server = new ReactiveWebSocketServer(ServerUrl);
-                await Server.StartAsync().ConfigureAwait(false);
-                Output.WriteLine($"Server started on {ServerUrl}");
+                _serverUrl = $"http://127.0.0.1:{port}/";
+                _webSocketUrl = _serverUrl.Replace("http://", "ws://");
+                _server = new ReactiveWebSocketServer(_serverUrl);
+                await _server.StartAsync().ConfigureAwait(false);
+                _output.WriteLine($"Server started on {_serverUrl}");
                 return;
             }
             catch (Exception ex) when (ex is HttpListenerException or SocketException && i < maxRetries - 1)
             {
-                Output.WriteLine($"Failed to start server on attempt {i + 1}: {ex.Message}. Retrying...");
-                await Task.Delay(200).ConfigureAwait(false);
+                _output.WriteLine($"Failed to start server on attempt {i + 1}: {ex.Message}. Retrying...");
             }
         }
     }
 
     public async ValueTask DisposeAsync()
     {
-        await Server.DisposeAsync().ConfigureAwait(false);
+        await _server.DisposeAsync().ConfigureAwait(false);
     }
 
     protected static int GetAvailablePort()
@@ -49,7 +48,7 @@ public abstract class ReactiveWebSocketServerTestBase(ITestOutputHelper output) 
     protected async Task<ClientWebSocket> ConnectClientAsync(CancellationToken ct = default)
     {
         var client = new ClientWebSocket();
-        await client.ConnectAsync(new Uri(WebSocketUrl), ct).ConfigureAwait(false);
+        await client.ConnectAsync(new Uri(_webSocketUrl), ct).ConfigureAwait(false);
         return client;
     }
 

@@ -9,38 +9,38 @@ public class ReactiveWebSocketClientReceivingTests(ITestOutputHelper output) : R
     public async Task MessageReceived_WhenServerSendsMessage_ShouldReceive()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        Client.IsTextMessageConversionEnabled = true;
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        _client.IsTextMessageConversionEnabled = true;
 
-        var messageTask = WaitForEventAsync(Client.MessageReceived);
+        var messageTask = WaitForEventAsync(_client.MessageReceived);
 
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
-        await WaitForConditionAsync(() => Server.ClientCount > 0);
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        await WaitForConditionAsync(() => _server.ClientCount > 0);
 
         // Act
-        await Server.SendToAllAsync("Server Message");
+        await _server.SendToAllAsync("_server Message");
         var received = await messageTask.ConfigureAwait(true);
 
         // Assert
-        Assert.Equal("Server Message", received.Text.ToString());
+        Assert.Equal("_server Message", received.Text.ToString());
     }
 
     [Fact(Timeout = 15000)]
     public async Task MessageReceived_BinaryMessage_ShouldReceiveBinary()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        Client.IsTextMessageConversionEnabled = false;
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        _client.IsTextMessageConversionEnabled = false;
 
-        var messageTask = WaitForEventAsync(Client.MessageReceived);
+        var messageTask = WaitForEventAsync(_client.MessageReceived);
 
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
-        await WaitForConditionAsync(() => Server.ClientCount > 0);
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        await WaitForConditionAsync(() => _server.ClientCount > 0);
 
         var testData = new byte[] { 1, 2, 3 };
 
         // Act
-        await Server.SendBinaryToAllAsync(testData);
+        await _server.SendBinaryToAllAsync(testData);
         var received = await messageTask.ConfigureAwait(true);
 
         // Assert
@@ -52,13 +52,13 @@ public class ReactiveWebSocketClientReceivingTests(ITestOutputHelper output) : R
     {
         // Arrange
         _ = TestContext.Current.CancellationToken;
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
-        var messageTask = WaitForEventAsync(Client.MessageReceived);
+        var messageTask = WaitForEventAsync(_client.MessageReceived);
         var fakeMessage = Message.Create("Fake".AsMemory());
 
         // Act
-        Client.StreamFakeMessage(fakeMessage);
+        _client.StreamFakeMessage(fakeMessage);
         var received = await messageTask.ConfigureAwait(true);
 
         // Assert

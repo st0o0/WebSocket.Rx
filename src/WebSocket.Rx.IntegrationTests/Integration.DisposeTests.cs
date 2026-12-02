@@ -9,20 +9,20 @@ public class IntegrationDisposeTests(ITestOutputHelper output) : ReactiveWebSock
     public async Task Integration_ServerAndClient_BothDispose_ShouldCleanupProperly()
     {
         // Arrange
-        var client = new ReactiveWebSocketClient(new Uri(WebSocketUrl));
-        var connectionTask = WaitForEventAsync(Server.ClientConnected);
+        var client = new ReactiveWebSocketClient(new Uri(_webSocketUrl));
+        var connectionTask = WaitForEventAsync(_server.ClientConnected);
         await client.StartAsync(TestContext.Current.CancellationToken);
         await connectionTask.ConfigureAwait(true);
 
         // Act
         await client.DisposeAsync();
-        await Server.DisposeAsync();
+        await _server.DisposeAsync();
 
         // Assert
         Assert.Multiple(() =>
         {
             Assert.True(client.IsDisposed);
-            Assert.True(Server.IsDisposed);
+            Assert.True(_server.IsDisposed);
         });
     }
 
@@ -33,14 +33,14 @@ public class IntegrationDisposeTests(ITestOutputHelper output) : ReactiveWebSock
         var clients = new List<ReactiveWebSocketClient>();
         for (var i = 0; i < 5; i++)
         {
-            var client = new ReactiveWebSocketClient(new Uri(WebSocketUrl));
-            var connectionTask = WaitForEventAsync(Server.ClientConnected);
+            var client = new ReactiveWebSocketClient(new Uri(_webSocketUrl));
+            var connectionTask = WaitForEventAsync(_server.ClientConnected);
             await client.StartAsync(TestContext.Current.CancellationToken);
             await connectionTask.ConfigureAwait(true);
             clients.Add(client);
         }
 
-        Assert.Equal(5, Server.ClientCount);
+        Assert.Equal(5, _server.ClientCount);
 
         // Act
         foreach (var client in clients)
@@ -48,7 +48,7 @@ public class IntegrationDisposeTests(ITestOutputHelper output) : ReactiveWebSock
             await client.DisposeAsync();
         }
 
-        await Server.DisposeAsync();
+        await _server.DisposeAsync();
 
         // Assert
         Assert.Multiple(() =>
@@ -58,8 +58,8 @@ public class IntegrationDisposeTests(ITestOutputHelper output) : ReactiveWebSock
                 Assert.True(client.IsDisposed);
             }
 
-            Assert.True(Server.IsDisposed);
-            Assert.Equal(0, Server.ClientCount);
+            Assert.True(_server.IsDisposed);
+            Assert.Equal(0, _server.ClientCount);
         });
     }
 
@@ -67,8 +67,8 @@ public class IntegrationDisposeTests(ITestOutputHelper output) : ReactiveWebSock
     public async Task Integration_DisposeUnderLoad_ShouldHandleGracefully()
     {
         // Arrange
-        var client = new ReactiveWebSocketClient(new Uri(WebSocketUrl));
-        var connectionTask = WaitForEventAsync(Server.ClientConnected);
+        var client = new ReactiveWebSocketClient(new Uri(_webSocketUrl));
+        var connectionTask = WaitForEventAsync(_server.ClientConnected);
         await client.StartAsync(TestContext.Current.CancellationToken);
         await connectionTask.ConfigureAwait(true);
 
@@ -96,13 +96,13 @@ public class IntegrationDisposeTests(ITestOutputHelper output) : ReactiveWebSock
 
         // Act
         await client.DisposeAsync();
-        await Server.DisposeAsync();
+        await _server.DisposeAsync();
 
         // Assert
         Assert.Multiple(() =>
         {
             Assert.True(client.IsDisposed);
-            Assert.True(Server.IsDisposed);
+            Assert.True(_server.IsDisposed);
         });
 
         await sendTask.ConfigureAwait(true);
@@ -114,12 +114,12 @@ public class IntegrationDisposeTests(ITestOutputHelper output) : ReactiveWebSock
         // Act
         var ct = TestContext.Current.CancellationToken;
         var disposeTasks = Enumerable.Range(0, 10)
-            .Select(_ => Task.Run(async () => await Server.DisposeAsync().ConfigureAwait(false), ct))
+            .Select(_ => Task.Run(async () => await _server.DisposeAsync().ConfigureAwait(false), ct))
             .ToArray();
 
         await Task.WhenAll(disposeTasks);
 
         // Assert
-        Assert.True(Server.IsDisposed);
+        Assert.True(_server.IsDisposed);
     }
 }

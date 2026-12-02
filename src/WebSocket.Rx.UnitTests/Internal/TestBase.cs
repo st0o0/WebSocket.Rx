@@ -4,7 +4,7 @@ namespace WebSocket.Rx.UnitTests.Internal;
 
 public abstract class TestBase(ITestOutputHelper output)
 {
-    protected readonly ITestOutputHelper Output = output;
+    protected readonly ITestOutputHelper _output = output;
     protected const int DefaultTimeoutMs = 30000;
 
     protected async Task<T> WaitForEventAsync<T>(
@@ -18,7 +18,7 @@ public abstract class TestBase(ITestOutputHelper output)
         await using var registration = cts.Token.Register(() =>
         {
             var msg = $"Event {typeof(T).Name} not received within {timeout}ms";
-            try { Output.WriteLine($"[TIMEOUT] {msg}"); } catch (Exception ex) { System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}"); }
+            try { _output.WriteLine($"[TIMEOUT] {msg}"); } catch (Exception ex) { System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}"); }
             tcs.TrySetException(new TimeoutException(msg));
         }).ConfigureAwait(false);
 
@@ -44,7 +44,7 @@ public abstract class TestBase(ITestOutputHelper output)
         await using var registration = cts.Token.Register(() =>
         {
             var msg = $"Condition not met within {timeout}ms";
-            try { Output.WriteLine($"[TIMEOUT] {msg}"); } catch (Exception ex) { System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}"); }
+            try { _output.WriteLine($"[TIMEOUT] {msg}"); } catch (Exception ex) { System.Diagnostics.Trace.WriteLine($"Test cleanup: {ex.Message}"); }
             tcs.TrySetException(new TimeoutException(msg));
         }).ConfigureAwait(false);
 
@@ -96,14 +96,14 @@ public abstract class TestBase(ITestOutputHelper output)
             count++;
             if (count % 100 == 0) // Log every 1 second
             {
-                Output.WriteLine($"Still waiting for condition... ({count * 10}ms elapsed)");
+                _output.WriteLine($"Still waiting for condition... ({count * 10}ms elapsed)");
             }
         }
 
         if (!condition())
         {
             var msg = errorMessage ?? $"Condition was not met within {timeout.Value.TotalSeconds}s";
-            Output.WriteLine($"[TIMEOUT] {msg}");
+            _output.WriteLine($"[TIMEOUT] {msg}");
             throw new TimeoutException(msg);
         }
     }

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.WebSockets;
 
@@ -106,19 +107,110 @@ public class MessagePayloadTests
     }
 
     [Fact]
-    public void Payload_RentedBuffer_Dispose_IsIdempotent()
+    public void Payload_RentedBuffer_DoubleDispose_ReturnsBufferOnce()
     {
-        var rented = ArrayPool<byte>.Shared.Rent(16);
-        rented[0] = 42;
-        var payload = new Payload(rented, 1, WebSocketMessageType.Binary);
+        var pool = new CountingPool();
+        var buffer = new byte[16];
+        var payload = new Payload(buffer, 1, WebSocketMessageType.Binary, pool);
 
-        var exception = Record.Exception(() =>
+        payload.Dispose();
+        payload.Dispose();
+
+        Assert.Equal(1, pool.ReturnCount);
+        Assert.Same(buffer, pool.Returned.Single());
+    }
+
+    [Fact]
+    public void Payload_RentedBuffer_DisposeOfStructCopies_ReturnsBufferOnce()
+    {
+        var pool = new CountingPool();
+        var payload = new Payload(new byte[16], 1, WebSocketMessageType.Binary, pool);
+        var copy = payload;
+        var otherCopy = copy;
+
+        payload.Dispose();
+        copy.Dispose();
+        otherCopy.Dispose();
+
+        Assert.Equal(1, pool.ReturnCount);
+    }
+
+    [Fact]
+    public void Payload_RentedBuffer_ConcurrentDispose_ReturnsBufferOnce()
+    {
+        const int threadCount = 32;
+        var pool = new CountingPool();
+        var payload = new Payload(new byte[16], 1, WebSocketMessageType.Binary, pool);
+        using var barrier = new Barrier(threadCount);
+
+        var threads = Enumerable.Range(0, threadCount)
+            .Select(_ => new Thread(() =>
+            {
+                var copy = payload;
+                barrier.SignalAndWait();
+                copy.Dispose();
+            }))
+            .ToArray();
+
+        foreach (var thread in threads)
         {
-            payload.Dispose();
-            payload.Dispose();
-        });
+            thread.Start();
+        }
 
-        Assert.Null(exception);
+        foreach (var thread in threads)
+        {
+            thread.Join();
+        }
+
+        Assert.Equal(1, pool.ReturnCount);
+    }
+
+    [Fact]
+    public void Payload_NonRented_DisposeNeverTouchesPool()
+    {
+        var data = new byte[] { 1, 2 };
+        var payload = new Payload(data, WebSocketMessageType.Binary);
+
+        payload.Dispose();
+        payload.Dispose();
+
+        Assert.Equal(data, payload.Data.ToArray());
+    }
+
+    [Fact]
+    public void Payload_RentedBuffer_DataStaysReadableAfterDispose()
+    {
+        var buffer = new byte[] { 7, 8, 9 };
+        var payload = new Payload(buffer, 2, WebSocketMessageType.Binary, new CountingPool());
+
+        payload.Dispose();
+
+        Assert.Equal(new byte[] { 7, 8 }, payload.Data.ToArray());
+    }
+
+    [Fact(Timeout = 5000)]
+    public async Task Client_Dispose_ReturnsPayloadsLeftInSendChannel()
+    {
+        var pool = new CountingPool();
+        var client = new ReactiveWebSocketClient(new Uri("ws://localhost:9999"));
+        Assert.True(client.SendWriter.TryWrite(new Payload(new byte[8], 1, WebSocketMessageType.Binary, pool)));
+        Assert.True(client.SendWriter.TryWrite(new Payload(new byte[8], 1, WebSocketMessageType.Binary, pool)));
+
+        await client.DisposeAsync().AsTask().WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, pool.ReturnCount);
+    }
+
+    private sealed class CountingPool : ArrayPool<byte>
+    {
+        private readonly ConcurrentQueue<byte[]> _returned = new();
+
+        public int ReturnCount => _returned.Count;
+        public IReadOnlyCollection<byte[]> Returned => _returned;
+
+        public override byte[] Rent(int minimumLength) => new byte[minimumLength];
+
+        public override void Return(byte[] array, bool clearArray = false) => _returned.Enqueue(array);
     }
 
     [Fact]

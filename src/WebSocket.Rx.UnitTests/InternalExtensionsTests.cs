@@ -25,7 +25,7 @@ public class InternalExtensionsTests
         });
     }
 
-    [Fact]
+    [Fact(Timeout = 5000)]
     public async Task Try_Async_ShouldExecuteAndSwallowExceptions()
     {
         var value = new object();
@@ -35,13 +35,13 @@ public class InternalExtensionsTests
         {
             called = true;
             await Task.Yield();
-        });
+        }).WaitAsync(TestContext.Current.CancellationToken);
 
         var exception = await Record.ExceptionAsync(() => value.Try(async _ =>
         {
             await Task.Yield();
             throw new InvalidOperationException("boom");
-        }));
+        }).WaitAsync(TestContext.Current.CancellationToken));
 
         Assert.Multiple(() =>
         {

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using WebSocket.Rx.Internal;
 
 namespace WebSocket.Rx.UnitTests;
@@ -18,25 +19,12 @@ public class AsyncLockTests
         });
     }
 
-    [Fact]
-    public void Lock_Synchronous_AcquiresAndTracksState()
-    {
-        // Arrange
-        var asyncLock = new AsyncLock();
-
-        // Act
-        using var releaser = asyncLock.Lock();
-
-        // Assert
-        Assert.True(asyncLock.IsLocked);
-    }
-
-    [Fact]
-    public void Lock_Synchronous_ReleasesAfterDispose()
+    [Fact(Timeout = 5000)]
+    public async Task LockAsync_ReleasesAfterDispose()
     {
         var asyncLock = new AsyncLock();
 
-        using (asyncLock.Lock())
+        using (await asyncLock.LockAsync(TestContext.Current.CancellationToken).ConfigureAwait(true))
         {
             Assert.True(asyncLock.IsLocked);
         }
@@ -44,17 +32,15 @@ public class AsyncLockTests
         Assert.False(asyncLock.IsLocked);
     }
 
-    [Fact]
-    public void LockAsync_FastPath_ReturnsImmediately()
+    [Fact(Timeout = 5000)]
+    public async Task LockAsync_FastPath_ReturnsImmediately()
     {
         var asyncLock = new AsyncLock();
 
         var lockTask = asyncLock.LockAsync(TestContext.Current.CancellationToken);
 
         Assert.True(lockTask.IsCompletedSuccessfully);
-#pragma warning disable xUnit1031
-        using var releaser = lockTask.Result;
-#pragma warning restore xUnit1031
+        using var releaser = await lockTask.ConfigureAwait(true);
         Assert.True(asyncLock.IsLocked);
     }
 
@@ -63,38 +49,28 @@ public class AsyncLockTests
     {
         var asyncLock = new AsyncLock();
 
-        // ReSharper disable once MethodHasAsyncOverload
-        using var first = asyncLock.Lock();
+        var first = await asyncLock.LockAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
         Assert.True(asyncLock.IsLocked);
 
-        var secondTask = Task.Run(() => asyncLock.Lock(), TestContext.Current.CancellationToken);
+        var secondTask = asyncLock.LockAsync(TestContext.Current.CancellationToken);
 
         Assert.False(secondTask.IsCompleted);
 
-        // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
-        _ = await Task.Run(() => secondTask.Result, TestContext.Current.CancellationToken);
+        using var second = await secondTask.WaitAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+        Assert.True(asyncLock.IsLocked);
     }
 
     [Fact(Timeout = 10000)]
     public async Task LockAsync_SlowPath_WaitsAndAcquires()
     {
         var asyncLock = new AsyncLock();
-        var lockAcquired = new SemaphoreSlim(0, 1);
-        var holdLock = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        _ = Task.Run(async () =>
-        {
-            using var _ = asyncLock.Lock();
-            lockAcquired.Release();
-            await holdLock.Task.ConfigureAwait(false);
-        }, TestContext.Current.CancellationToken);
-        await lockAcquired.WaitAsync(TestContext.Current.CancellationToken);
+        var holder = await asyncLock.LockAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
 
         var lockTask = asyncLock.LockAsync(TestContext.Current.CancellationToken);
         Assert.False(lockTask.IsCompleted);
 
-        holdLock.SetResult();
+        holder.Dispose();
         using var releaser = await lockTask.ConfigureAwait(true);
         Assert.True(asyncLock.IsLocked);
     }
@@ -105,7 +81,7 @@ public class AsyncLockTests
         // Arrange
         var asyncLock = new AsyncLock();
 
-        using (asyncLock.Lock())
+        using (await asyncLock.LockAsync(TestContext.Current.CancellationToken).ConfigureAwait(true))
         {
             await Task.Yield();
         }
@@ -146,46 +122,25 @@ public class AsyncLockTests
     public async Task MultipleConcurrentLocks_NoOverlaps()
     {
         var asyncLock = new AsyncLock();
-        var timings = new List<(DateTime Start, DateTime End)>();
-        var timingsLock = new object();
+        var concurrentHolders = 0;
+        var observedHolders = new ConcurrentBag<int>();
 
         var tasks = Enumerable.Range(0, 5).Select(_ => Task.Run(async () =>
         {
             using var t = await asyncLock.LockAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
-            var start = DateTime.UtcNow;
+            observedHolders.Add(Interlocked.Increment(ref concurrentHolders));
             await Task.Yield();
-            var end = DateTime.UtcNow;
-            lock (timingsLock)
-            {
-                timings.Add((start, end));
-            }
+            Interlocked.Decrement(ref concurrentHolders);
         })).ToArray();
 
         await Task.WhenAll(tasks);
 
-        var sorted = timings.OrderBy(t => t.Start).ToList();
-        for (var i = 0; i < sorted.Count - 1; i++)
+        Assert.Multiple(() =>
         {
-            Assert.True(sorted[i].End < sorted[i + 1].Start,
-                $"Overlap at index {i}: {sorted[i].End:O} >= {sorted[i + 1].Start:O}");
-        }
-    }
-
-
-    [Fact]
-    public void LockAndLockAsync_MixWorks()
-    {
-        var asyncLock = new AsyncLock();
-
-        using (asyncLock.Lock())
-        {
-            Assert.True(asyncLock.IsLocked);
-
-            var asyncTask = asyncLock.LockAsync(TestContext.Current.CancellationToken);
-            Assert.False(asyncTask.IsCompleted);
-        }
-
-        Assert.True(asyncLock.IsLocked);
+            Assert.Equal(5, observedHolders.Count);
+            Assert.All(observedHolders, holders => Assert.Equal(1, holders));
+            Assert.Equal(0, concurrentHolders);
+        });
     }
 
     [Fact(Timeout = 10000)]
@@ -201,7 +156,7 @@ public class AsyncLockTests
         Assert.False(asyncLock.IsLocked);
     }
 
-    [Fact]
+    [Fact(Timeout = 5000)]
     public async Task ExceptionInCriticalSection_ReleasesLock()
     {
         // Arrange
@@ -215,7 +170,7 @@ public class AsyncLockTests
         // Act
         async Task TestMethod()
         {
-            using var releaser = await asyncLock.LockAsync().ConfigureAwait(false);
+            using var releaser = await asyncLock.LockAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
             throw new InvalidOperationException("Test exception");
         }
     }

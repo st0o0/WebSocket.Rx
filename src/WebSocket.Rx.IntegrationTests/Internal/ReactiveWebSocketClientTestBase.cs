@@ -2,22 +2,22 @@ namespace WebSocket.Rx.IntegrationTests.Internal;
 
 public abstract class ReactiveWebSocketClientTestBase(ITestOutputHelper output) : TestBase(output), IAsyncLifetime
 {
-    protected WebSocketTestServer Server = null!;
-    protected ReactiveWebSocketClient? Client;
+    protected WebSocketTestServer _server = null!;
+    protected ReactiveWebSocketClient? _client;
 
     public async ValueTask InitializeAsync()
     {
-        Server = new WebSocketTestServer();
-        await Server.StartAsync().ConfigureAwait(false);
+        _server = new WebSocketTestServer();
+        await _server.StartAsync().ConfigureAwait(false);
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (Client is not null)
+        if (_client is not null)
         {
-            await Client.DisposeAsync().ConfigureAwait(false);
+            await _client.DisposeAsync().ConfigureAwait(false);
         }
 
-        await Server.DisposeAsync().ConfigureAwait(false);
+        await _server.DisposeAsync().ConfigureAwait(false);
     }
 }

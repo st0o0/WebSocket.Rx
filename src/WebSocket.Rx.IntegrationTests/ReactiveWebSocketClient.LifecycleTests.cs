@@ -10,18 +10,18 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     public void Constructor_WithValidUri_ShouldSetProperties()
     {
         // Arrange & Act
-        var uri = new Uri(Server.WebSocketUrl);
-        Client = new ReactiveWebSocketClient(uri);
+        var uri = new Uri(_server.WebSocketUrl);
+        _client = new ReactiveWebSocketClient(uri);
 
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.Equal(uri, Client.Url);
-            Assert.False(Client.IsStarted);
-            Assert.False(Client.IsRunning);
-            Assert.NotNull(Client.MessageReceived);
-            Assert.NotNull(Client.ConnectionHappened);
-            Assert.NotNull(Client.DisconnectionHappened);
+            Assert.Equal(uri, _client.Url);
+            Assert.False(_client.IsStarted);
+            Assert.False(_client.IsRunning);
+            Assert.NotNull(_client.MessageReceived);
+            Assert.NotNull(_client.ConnectionHappened);
+            Assert.NotNull(_client.DisconnectionHappened);
         });
     }
 
@@ -36,20 +36,20 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     public async Task StartOrFail_WhenNotStarted_ShouldConnect()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
         var connected = false;
-        Client.ConnectionHappened.Subscribe(_ => connected = true);
+        _client.ConnectionHappened.Subscribe(_ => connected = true);
 
         // Act
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.True(Client.IsStarted);
-            Assert.True(Client.IsRunning);
+            Assert.True(_client.IsStarted);
+            Assert.True(_client.IsRunning);
         });
-        await WaitUntilAsync(Client.ConnectionHappened, () => Client.IsRunning);
+        await WaitUntilAsync(_client.ConnectionHappened, () => _client.IsRunning);
         Assert.True(connected);
     }
 
@@ -57,13 +57,13 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     public async Task StartOrFail_WhenAlreadyStarted_ShouldNotConnectAgain()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
         var connectionCount = 0;
-        Client.ConnectionHappened.Subscribe(_ => connectionCount++);
+        _client.ConnectionHappened.Subscribe(_ => connectionCount++);
 
         // Act
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
         await Task.Yield();
 
         // Assert
@@ -74,13 +74,13 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     public async Task Start_WithConnectionError_ShouldNotThrow()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri("ws://127.0.0.1:1/invalid"));
-        Client.ConnectTimeout = TimeSpan.FromSeconds(1);
+        using var endpoint = new RejectingEndpoint();
+        _client = new ReactiveWebSocketClient(endpoint.WebSocketUri);
         var error = false;
-        Client.ErrorOccurred.Subscribe(d => error = true);
+        _client.ErrorOccurred.Subscribe(d => error = true);
 
         // Act
-        await Client.StartAsync(TestContext.Current.CancellationToken);
+        await _client.StartAsync(TestContext.Current.CancellationToken);
 
         // Assert
         await WaitForConditionAsync(() => error, TimeSpan.FromSeconds(5), "ErrorOccurred was not observed in time");
@@ -91,36 +91,36 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     public async Task StartOrFail_WithInvalidUri_ShouldThrow()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri("ws://localhost:9999/invalid"));
-        Client.ConnectTimeout = TimeSpan.FromMilliseconds(500);
+        using var endpoint = new RejectingEndpoint();
+        _client = new ReactiveWebSocketClient(endpoint.WebSocketUri);
 
         // Act & Assert
-        await Assert.ThrowsAnyAsync<Exception>(() => Client.StartOrFailAsync(TestContext.Current.CancellationToken));
+        await Assert.ThrowsAnyAsync<Exception>(() => _client.StartOrFailAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact(Timeout = 15000)]
     public async Task Stop_WhenRunning_ShouldDisconnect()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
         var disconnected = new TaskCompletionSource<bool>();
         var disconnectedTask = disconnected.Task;
-        Client.DisconnectionHappened
+        _client.DisconnectionHappened
             .Where(x => x.Reason is DisconnectReason.ClientInitiated)
             .Take(1)
             .Subscribe(x => disconnected.SetResult(true));
 
         // Act
-        var result = await Client.StopAsync(WebSocketCloseStatus.NormalClosure, "Test stop",
+        var result = await _client.StopAsync(WebSocketCloseStatus.NormalClosure, "Test stop",
             TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Multiple(() =>
         {
             Assert.True(result);
-            Assert.False(Client.IsStarted);
-            Assert.False(Client.IsRunning);
+            Assert.False(_client.IsStarted);
+            Assert.False(_client.IsRunning);
         });
         Assert.True(await disconnectedTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         Assert.True(disconnectedTask.IsCompletedSuccessfully);
@@ -130,10 +130,10 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     public async Task Stop_WhenNotStarted_ShouldReturnFalse()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
         // Act
-        var result = await Client.StopAsync(WebSocketCloseStatus.NormalClosure, "Test",
+        var result = await _client.StopAsync(WebSocketCloseStatus.NormalClosure, "Test",
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -144,18 +144,18 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     public async Task StopOrFail_WhenRunning_ShouldStopSuccessfully()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         // Act
-        var result = await Client.StopOrFailAsync(WebSocketCloseStatus.NormalClosure, "Test",
+        var result = await _client.StopOrFailAsync(WebSocketCloseStatus.NormalClosure, "Test",
             TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Multiple(() =>
         {
             Assert.True(result);
-            Assert.False(Client.IsStarted);
+            Assert.False(_client.IsStarted);
         });
     }
 
@@ -163,13 +163,13 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     public void Dispose_ShouldMarkAsDisposed()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
         // Act
-        Client.Dispose();
+        _client.Dispose();
 
         // Assert
-        Assert.True(Client.IsDisposed);
+        Assert.True(_client.IsDisposed);
     }
 
     [Fact(Timeout = 15000)]
@@ -177,28 +177,28 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     {
         // Arrange
         _ = TestContext.Current.CancellationToken;
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
         // Act
-        await Client.DisposeAsync();
+        await _client.DisposeAsync();
 
         // Assert
-        Assert.True(Client.IsDisposed);
+        Assert.True(_client.IsDisposed);
     }
 
     [Fact]
     public void Dispose_MultipleTimes_ShouldBeIdempotent()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
         // Act
-        Client.Dispose();
-        Client.Dispose();
-        Client.Dispose();
+        _client.Dispose();
+        _client.Dispose();
+        _client.Dispose();
 
         // Assert
-        Assert.True(Client.IsDisposed);
+        Assert.True(_client.IsDisposed);
     }
 
     [Fact(Timeout = 15000)]
@@ -206,34 +206,34 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     {
         // Arrange
         _ = TestContext.Current.CancellationToken;
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
         // Act
-        await Client.DisposeAsync();
-        await Client.DisposeAsync();
-        await Client.DisposeAsync();
+        await _client.DisposeAsync();
+        await _client.DisposeAsync();
+        await _client.DisposeAsync();
 
         // Assert
-        Assert.True(Client.IsDisposed);
+        Assert.True(_client.IsDisposed);
     }
 
     [Fact(Timeout = 15000)]
     public async Task AfterDispose_OperationsShouldThrowOrReturnFalse()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
 
         // Act
-        Client.Dispose();
+        _client.Dispose();
 
         // Assert - StartOrFailAsync should throw ObjectDisposedException
         await Assert.ThrowsAsync<ObjectDisposedException>(
-            () => Client.StartOrFailAsync(TestContext.Current.CancellationToken));
+            () => _client.StartOrFailAsync(TestContext.Current.CancellationToken));
 
         // StartAsync swallows the exception silently after dispose
-        await Client.StartAsync(TestContext.Current.CancellationToken);
+        await _client.StartAsync(TestContext.Current.CancellationToken);
 
-        var result = Client.TrySend("test".AsMemory(), WebSocketMessageType.Text);
+        var result = _client.TrySend("test".AsMemory(), WebSocketMessageType.Text);
         Assert.False(result);
     }
 
@@ -242,31 +242,31 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     {
         // Arrange
         _ = TestContext.Current.CancellationToken;
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
         var messageCompleted = false;
         var connectionCompleted = false;
         var disconnectionCompleted = false;
 
-        Client.MessageReceived.Subscribe(
+        _client.MessageReceived.Subscribe(
             _ => { },
             _ => { },
             _ => messageCompleted = true
         );
 
-        Client.ConnectionHappened.Subscribe(
+        _client.ConnectionHappened.Subscribe(
             _ => { },
             _ => { },
             _ => connectionCompleted = true
         );
 
-        Client.DisconnectionHappened.Subscribe(
+        _client.DisconnectionHappened.Subscribe(
             _ => { },
             _ => { },
             _ => disconnectionCompleted = true
         );
 
         // Act
-        await Client.DisposeAsync();
+        await _client.DisposeAsync();
         await WaitForConditionAsync(() => messageCompleted && connectionCompleted && disconnectionCompleted);
 
         // Assert
@@ -282,18 +282,18 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
     public async Task Dispose_WhileRunning_ShouldStopGracefully()
     {
         // Arrange
-        Client = new ReactiveWebSocketClient(new Uri(Server.WebSocketUrl));
-        await Client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        _client = new ReactiveWebSocketClient(new Uri(_server.WebSocketUrl));
+        await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
 
         // Act
-        await Client.DisposeAsync();
+        await _client.DisposeAsync();
 
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.True(Client.IsDisposed);
-            Assert.False(Client.IsRunning);
-            Assert.False(Client.IsStarted);
+            Assert.True(_client.IsDisposed);
+            Assert.False(_client.IsRunning);
+            Assert.False(_client.IsStarted);
         });
     }
 
@@ -312,7 +312,7 @@ public class ReactiveWebSocketClientLifecycleTests(ITestOutputHelper output) : R
         return;
 
         // Arrange & Act
-        void CreateAndAbandonClient()
+        static void CreateAndAbandonClient()
         {
             var _ = new ReactiveWebSocketClient(new Uri("ws://localhost:8080"));
         }

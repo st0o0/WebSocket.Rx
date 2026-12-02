@@ -10,9 +10,9 @@ public class ReactiveWebSocketServerScenarioTests(ITestOutputHelper output) : Re
     public async Task EchoServer_Should_Reply_To_All_Messages()
     {
         // Arrange
-        using var subscription = Server.Messages.SubscribeAwait(async (msg, ct) =>
+        using var subscription = _server.Messages.SubscribeAwait(async (msg, ct) =>
         {
-            await Server.SendInstantAsync(msg.Metadata.Id, msg.Message.Text, msg.Message.Type, ct).ConfigureAwait(false);
+            await _server.SendInstantAsync(msg.Metadata.Id, msg.Message.Text, msg.Message.Type, ct).ConfigureAwait(false);
         });
 
         using var client = await ConnectClientAsync(TestContext.Current.CancellationToken);
@@ -29,22 +29,22 @@ public class ReactiveWebSocketServerScenarioTests(ITestOutputHelper output) : Re
     public async Task ChatRoom_Should_Broadcast_Messages_To_Other_Clients()
     {
         // Arrange
-        using var subscription = Server.Messages.SubscribeAwait(async (msg, ct) =>
+        using var subscription = _server.Messages.SubscribeAwait(async (msg, ct) =>
         {
-            var otherClients = Server.ConnectedClients.Keys.Where(id => id != msg.Metadata.Id);
+            var otherClients = _server.ConnectedClients.Keys.Where(id => id != msg.Metadata.Id);
             foreach (var clientId in otherClients)
             {
-                await Server.SendInstantAsync(clientId, $"{msg.Metadata.Id}: {msg.Message.Text}".AsMemory(),
+                await _server.SendInstantAsync(clientId, $"{msg.Metadata.Id}: {msg.Message.Text}".AsMemory(),
                     WebSocketMessageType.Binary,
                     ct).ConfigureAwait(false);
             }
         });
 
-        var connectionTask1 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount >= 1);
+        var connectionTask1 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount >= 1);
         using var client1 = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask1.ConfigureAwait(true);
 
-        var connectionTask2 = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount >= 2);
+        var connectionTask2 = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount >= 2);
         using var client2 = await ConnectClientAsync(TestContext.Current.CancellationToken);
         await connectionTask2.ConfigureAwait(true);
 
@@ -65,16 +65,16 @@ public class ReactiveWebSocketServerScenarioTests(ITestOutputHelper output) : Re
         var clients = new List<ClientWebSocket>();
         for (var i = 0; i < clientCount; i++)
         {
-            var connectionTask = WaitUntilAsync(Server.ClientConnected, () => Server.ClientCount >= i + 1);
+            var connectionTask = WaitUntilAsync(_server.ClientConnected, () => _server.ClientCount >= i + 1);
             clients.Add(await ConnectClientAsync(TestContext.Current.CancellationToken));
             await connectionTask.ConfigureAwait(true);
         }
 
         var totalReceived = 0;
-        using var subscription = Server.Messages.Subscribe(_ => Interlocked.Increment(ref totalReceived));
+        using var subscription = _server.Messages.Subscribe(_ => Interlocked.Increment(ref totalReceived));
 
         // Act
-        var receiveTask = WaitForEventAsync(Server.Messages, _ => totalReceived == clientCount * messagesPerClient);
+        var receiveTask = WaitForEventAsync(_server.Messages, _ => totalReceived == clientCount * messagesPerClient);
         var sendTasks = clients.SelectMany(c =>
             Enumerable.Range(0, messagesPerClient)
                 .Select(i => SendTextAsync(c, $"msg {i}", TestContext.Current.CancellationToken))
