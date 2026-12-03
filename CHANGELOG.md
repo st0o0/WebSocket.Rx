@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.12](https://github.com/st0o0/WebSocket.Rx/compare/v0.1.11...v0.1.12) (2026-12-03)
+
+
+### Bug Fixes
+
+* complete the close handshake before stopping the listener, return rented payload buffers exactly once, avoid close/abort deadlock on server stop and keep reconnect requests made during a reconnect ([998d219](https://github.com/st0o0/WebSocket.Rx/commit/998d219bba066ff1b86c3066363c4d4c4fc40d8c))
+
 ## [0.1.11](https://github.com/st0o0/WebSocket.Rx/compare/v0.1.10...v0.1.11) (2026-11-28)
 
 
