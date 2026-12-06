@@ -55,6 +55,8 @@ public class ReactiveWebSocketClientStressTests(ITestOutputHelper output) : Reac
 
         _client = new ReactiveWebSocketClient(new Uri(server2.WebSocketUrl));
         _client.KeepAliveInterval = TimeSpan.FromMilliseconds(50);
+        _client.KeepAliveTimeout = TimeSpan.FromSeconds(1);
+        _client.ConnectTimeout = TimeSpan.FromSeconds(2);
         _client.IsReconnectionEnabled = true;
 
         var reconnectionTask = WaitForEventAsync(_client.ConnectionHappened, c => c.Reason == ConnectReason.Reconnected);
