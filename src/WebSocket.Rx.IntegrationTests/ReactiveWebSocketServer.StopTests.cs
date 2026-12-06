@@ -95,10 +95,23 @@ public class ReactiveWebSocketServerStopTests(ITestOutputHelper output) : Reacti
         Assert.True(stopped);
         Assert.Equal(0, _server.ClientCount);
         Assert.False(_server.IsRunning);
-        var receiveError = await Assert.ThrowsAsync<WebSocketException>(() => silent.ReceiveAsync(new byte[16], ct))
+
+        // The server sends a close frame then aborts when the client doesn't answer.
+        // Depending on timing the client either reads the buffered close frame
+        // (no exception, state → CloseReceived) or hits the connection reset
+        // (WebSocketException, state → Aborted). Both prove the server shut down.
+        var receiveException = await Record.ExceptionAsync(() => silent.ReceiveAsync(new byte[16], ct))
             .ConfigureAwait(true);
-        Assert.Equal(WebSocketError.ConnectionClosedPrematurely, receiveError.WebSocketErrorCode);
-        Assert.Equal(WebSocketState.Aborted, silent.State);
+        if (receiveException is not null)
+        {
+            var wsEx = Assert.IsType<WebSocketException>(receiveException);
+            Assert.Equal(WebSocketError.ConnectionClosedPrematurely, wsEx.WebSocketErrorCode);
+            Assert.Equal(WebSocketState.Aborted, silent.State);
+        }
+        else
+        {
+            Assert.Equal(WebSocketState.CloseReceived, silent.State);
+        }
     }
 
     [Fact(Timeout = 15000)]
