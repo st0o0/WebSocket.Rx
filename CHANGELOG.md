@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.12](https://github.com/st0o0/WebSocket.Rx/compare/v0.1.11...v0.1.12) (2026-12-06)
+
+
+### Bug Fixes
+
+* complete the close handshake before stopping the listener, return rented payload buffers exactly once, avoid close/abort deadlock on server stop and keep reconnect requests made during a reconnect ([998d219](https://github.com/st0o0/WebSocket.Rx/commit/998d219bba066ff1b86c3066363c4d4c4fc40d8c))
+* **test:** accept both abort and close-received outcomes in stop cancellation test ([f89ed09](https://github.com/st0o0/WebSocket.Rx/commit/f89ed097bd207e9b47115ced590540f527e4ec0a))
+* **test:** reduce keep-alive and connect timeouts in inactivity reconnect stress test ([fcc9099](https://github.com/st0o0/WebSocket.Rx/commit/fcc9099cc7d0b6c258594e9204bcb2dbaef1481f))
+* **test:** wait for server to register client before sending in encoding and keep-alive tests ([bba4c8d](https://github.com/st0o0/WebSocket.Rx/commit/bba4c8de9d932ba68bead4084a7f0f8ddef1912a))
+
 ## [0.1.11](https://github.com/st0o0/WebSocket.Rx/compare/v0.1.10...v0.1.11) (2026-11-28)
 
 
