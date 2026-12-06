@@ -177,6 +177,7 @@ public class ReactiveWebSocketClientKeepAliveTests(ITestOutputHelper output) : R
 
         // Act
         await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
+        await WaitForConditionAsync(() => _server.ClientCount > 0);
         var messageTask = WaitForEventAsync(_client.MessageReceived, m => m.Text.ToString() == "test");
         await _server.SendToAllAsync("test");
         await messageTask.ConfigureAwait(true);
@@ -528,6 +529,7 @@ public class ReactiveWebSocketClientKeepAliveTests(ITestOutputHelper output) : R
         // Act
         await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
         await WaitUntilAsync(_client.ConnectionHappened, () => _client.IsRunning);
+        await WaitForConditionAsync(() => _server.ClientCount > 0);
         var receiveTask = WaitForEventAsync(_client.MessageReceived);
         await _server.SendToAllAsync("test");
         await receiveTask.ConfigureAwait(true);
@@ -592,6 +594,7 @@ public class ReactiveWebSocketClientKeepAliveTests(ITestOutputHelper output) : R
         // Act
         await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
         await WaitUntilAsync(_client.ConnectionHappened, () => _client.IsRunning);
+        await WaitForConditionAsync(() => _server.ClientCount > 0);
         var receiveTask = WaitForEventAsync(_client.MessageReceived);
         await _server.SendToAllAsync("test");
         await receiveTask.ConfigureAwait(true);

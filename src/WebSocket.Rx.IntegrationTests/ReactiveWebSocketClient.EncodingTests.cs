@@ -47,6 +47,7 @@ public class ReactiveWebSocketClientEncodingTests(ITestOutputHelper output) : Re
         var connectTask = WaitForEventAsync(_client.ConnectionHappened);
         await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
         await connectTask.ConfigureAwait(true);
+        await WaitForConditionAsync(() => _server.ClientCount > 0);
 
         // Act
         var messageTask = WaitForEventAsync(_client.MessageReceived, msg => msg.Text.ToString() == "Converted Text");
@@ -74,6 +75,7 @@ public class ReactiveWebSocketClientEncodingTests(ITestOutputHelper output) : Re
         var connectTask = WaitForEventAsync(_client.ConnectionHappened);
         await _client.StartOrFailAsync(TestContext.Current.CancellationToken);
         await connectTask.ConfigureAwait(true);
+        await WaitForConditionAsync(() => _server.ClientCount > 0);
 
         // Act
         var receiveTask = WaitUntilAsync(_client.MessageReceived, () => receivedBinary != null);
