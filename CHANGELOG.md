@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.13](https://github.com/st0o0/WebSocket.Rx/compare/v0.1.12...v0.1.13) (2026-12-12)
+
+
+### Bug Fixes
+
+* keep Microsoft.NET.ILLink.Tasks out of the package dependencies ([715ba96](https://github.com/st0o0/WebSocket.Rx/commit/715ba963aa79b230967d024d25739533633897c0))
+
 ## [0.1.12](https://github.com/st0o0/WebSocket.Rx/compare/v0.1.11...v0.1.12) (2026-12-06)
 
 
