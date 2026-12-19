@@ -19,7 +19,7 @@
 | NuGet packaging, project layout | `dotnet-skills:package-management`, `dotnet-skills:project-structure` |
 | Serialization | `dotnet-skills:serialization` |
 | OpenTelemetry | `dotnet-skills:opentelementry-dotnet-instrumentation` |
-| Code simplification | `code-simplifier` agent |
+| Code simplification | `simplify` skill |
 | Security review | `security-review` skill |
 | Slopwatch quality gate | `dotnet-skills:slopwatch` skill |
 | Code review | `code-review` skill |

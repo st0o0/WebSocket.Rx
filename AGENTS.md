@@ -86,8 +86,9 @@ Critical sections use `AsyncLock` (internal, SemaphoreSlim-based with fast-path)
 - **C# 14 extensions.** `Extensions.cs` uses `extension(T)` blocks, not
   `static class` with `this` params.
 - **Locked restore.** `packages.lock.json` checked in; CI uses `--locked-mode`.
-- **Send via Channel.** `Channel<Payload>` is the thread-safe send queue; never
-  bypass it for direct `SendAsync` from caller code.
+- **Send via Channel.** `Channel<Payload>` is the thread-safe send queue: queued sends
+  (`SendAsync`, `TrySend`, `BroadcastAsync`, `TryBroadcast`) go through it. `SendInstantAsync` / `BroadcastInstantAsync`
+  are the only direct paths (under the send lock); never add another direct socket `SendAsync`.
 - **ArrayPool rentals.** `Payload` rents buffers; ensure all disposal paths
   return them via `ArrayPool<byte>.Shared.Return()`.
 - **Interface-first API.** Public surface is `IReactiveWebSocketClient` /
