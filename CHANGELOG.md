@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.0](https://github.com/st0o0/WebSocket.Rx/compare/v0.1.12...v0.2.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* rename the Undefined enum members to Unknown
+
+### Bug Fixes
+
+* keep Microsoft.NET.ILLink.Tasks out of the package dependencies ([715ba96](https://github.com/st0o0/WebSocket.Rx/commit/715ba963aa79b230967d024d25739533633897c0))
+
+
+### Documentation
+
+* clarify the send channel rule and fix the simplify route ([c650bba](https://github.com/st0o0/WebSocket.Rx/commit/c650bbac5ba790b09ceb9c817e520bab50a13a9d))
+* correct agent instructions and move test conventions into a rule ([75800d5](https://github.com/st0o0/WebSocket.Rx/commit/75800d5a2bad036aa36581de4a7149c7003bb52b))
+
+
+### Refactoring
+
+* rename the Undefined enum members to Unknown ([8259e8c](https://github.com/st0o0/WebSocket.Rx/commit/8259e8c794fa7d2cc238b907ef19e6d0d70d1f7f))
+
 ## [0.1.12](https://github.com/st0o0/WebSocket.Rx/compare/v0.1.11...v0.1.12) (2026-12-06)
 
 
