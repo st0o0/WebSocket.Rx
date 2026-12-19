@@ -1,1 +1,7 @@
 #nullable enable
+*REMOVED*WebSocket.Rx.ConnectReason.Undefined = 0 -> WebSocket.Rx.ConnectReason
+*REMOVED*WebSocket.Rx.DisconnectReason.Undefined = 0 -> WebSocket.Rx.DisconnectReason
+*REMOVED*WebSocket.Rx.ErrorSource.Undefined = 0 -> WebSocket.Rx.ErrorSource
+WebSocket.Rx.ConnectReason.Unknown = 0 -> WebSocket.Rx.ConnectReason
+WebSocket.Rx.DisconnectReason.Unknown = 0 -> WebSocket.Rx.DisconnectReason
+WebSocket.Rx.ErrorSource.Unknown = 0 -> WebSocket.Rx.ErrorSource

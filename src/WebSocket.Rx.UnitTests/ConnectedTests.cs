@@ -29,7 +29,7 @@ public class ConnectedTests
     }
 
     [Theory]
-    [InlineData(ConnectReason.Undefined)]
+    [InlineData(ConnectReason.Unknown)]
     [InlineData(ConnectReason.Initialized)]
     [InlineData(ConnectReason.Reconnected)]
     public void Constructor_SetsReason(ConnectReason reason)

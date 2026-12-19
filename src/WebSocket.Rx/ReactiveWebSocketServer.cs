@@ -688,15 +688,15 @@ public class ReactiveWebSocketServer : IReactiveWebSocketServer
                 var reason = ex.NativeErrorCode switch
                 {
                     // KeepAlive  
-                    10060 or 110 => DisconnectReason.Undefined,
+                    10060 or 110 => DisconnectReason.Unknown,
 
                     // Connection lost
-                    10054 or 104 => DisconnectReason.Undefined,
+                    10054 or 104 => DisconnectReason.Unknown,
 
                     // Aborted/Cancelled
                     10053 or 995 => DisconnectReason.ClientInitiated,
 
-                    _ => DisconnectReason.Undefined
+                    _ => DisconnectReason.Unknown
                 };
                 DisconnectionHappenedSource.OnNext(new Disconnected(reason, Exception: ex));
             }

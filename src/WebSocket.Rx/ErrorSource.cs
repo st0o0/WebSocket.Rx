@@ -2,7 +2,7 @@ namespace WebSocket.Rx;
 
 public enum ErrorSource
 {
-    Undefined = 0,
+    Unknown = 0,
     Connection,
     Reconnection,
     Disconnection,

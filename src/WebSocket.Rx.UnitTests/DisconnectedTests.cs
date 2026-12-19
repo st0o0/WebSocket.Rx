@@ -9,9 +9,9 @@ public class DisconnectedTests
     {
         // Arrange
         var error = new WebSocketException("Test");
-        var disconnected1 = new Disconnected(DisconnectReason.Undefined, WebSocketCloseStatus.Empty, string.Empty,
+        var disconnected1 = new Disconnected(DisconnectReason.Unknown, WebSocketCloseStatus.Empty, string.Empty,
             string.Empty, Exception: error);
-        var disconnected2 = new Disconnected(DisconnectReason.Undefined, WebSocketCloseStatus.Empty, string.Empty,
+        var disconnected2 = new Disconnected(DisconnectReason.Unknown, WebSocketCloseStatus.Empty, string.Empty,
             string.Empty, Exception: error);
 
         // Act & Assert
@@ -153,13 +153,13 @@ public class DisconnectedTests
     public void Records_WithSameValues_AreEqual()
     {
         var a = new Disconnected(
-            DisconnectReason.Undefined,
+            DisconnectReason.Unknown,
             WebSocketCloseStatus.NormalClosure,
             "desc",
             "proto");
 
         var b = new Disconnected(
-            DisconnectReason.Undefined,
+            DisconnectReason.Unknown,
             WebSocketCloseStatus.NormalClosure,
             "desc",
             "proto");
@@ -178,11 +178,11 @@ public class DisconnectedTests
         original.CancelClosing();
         original.CancelReconnection();
 
-        var copy = original with { Reason = DisconnectReason.Undefined };
+        var copy = original with { Reason = DisconnectReason.Unknown };
 
         Assert.Multiple(() =>
         {
-            Assert.Equal(DisconnectReason.Undefined, copy.Reason);
+            Assert.Equal(DisconnectReason.Unknown, copy.Reason);
             Assert.True(copy.IsClosingCanceled);
             Assert.True(copy.IsReconnectionCanceled);
         });

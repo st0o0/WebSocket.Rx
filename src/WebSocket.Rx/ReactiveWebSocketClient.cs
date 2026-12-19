@@ -516,7 +516,7 @@ public class ReactiveWebSocketClient : IReactiveWebSocketClient
                 // Aborted/Cancelled
                 10053 or 995 => DisconnectReason.ClientInitiated,
 
-                _ => DisconnectReason.Undefined
+                _ => DisconnectReason.Unknown
             };
 
             var @event = new Disconnected(reason, Exception: ex);

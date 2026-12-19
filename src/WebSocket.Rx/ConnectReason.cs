@@ -2,7 +2,7 @@ namespace WebSocket.Rx;
 
 public enum ConnectReason
 {
-    Undefined = 0,
+    Unknown = 0,
     Initialized = 1,
     Reconnected = 2
 }

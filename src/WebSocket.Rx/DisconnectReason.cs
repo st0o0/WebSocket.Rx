@@ -2,7 +2,7 @@ namespace WebSocket.Rx;
 
 public enum DisconnectReason
 {
-    Undefined = 0,
+    Unknown = 0,
     ClientInitiated = 1,
     ServerInitiated = 2,
     TimedOut = 3,

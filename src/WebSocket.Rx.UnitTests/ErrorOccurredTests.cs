@@ -19,7 +19,7 @@ public class ErrorOccurredTests
     }
 
     [Theory]
-    [InlineData(ErrorSource.Undefined)]
+    [InlineData(ErrorSource.Unknown)]
     [InlineData(ErrorSource.Connection)]
     [InlineData(ErrorSource.Reconnection)]
     [InlineData(ErrorSource.Disconnection)]
