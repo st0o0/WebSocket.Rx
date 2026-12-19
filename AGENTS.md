@@ -45,6 +45,7 @@ src/
   WebSocket.Rx.UnitTests/          # xUnit v3 + NSubstitute
   WebSocket.Rx.IntegrationTests/   # Full client↔server round-trips
   WebSocket.Rx.Benchmarks/         # BenchmarkDotNet
+  WebSocket.Rx.Example/            # Example app
 ```
 
 ## Architecture
@@ -63,7 +64,7 @@ Critical sections use `AsyncLock` (internal, SemaphoreSlim-based with fast-path)
 | Type | Role |
 |------|------|
 | `ReactiveWebSocketClient` | Wraps `ClientWebSocket`. Dedicated send/receive loops. Exposes `Observable<Message>`, `Observable<Connected>`, `Observable<Disconnected>`, `Observable<ErrorOccurred>` |
-| `ReactiveWebSocketServer` | Wraps `HttpListener`. Each connection → `ServerWebSocketAdapter` (extends client). Tracks clients via `ConcurrentDictionary<Guid, Metadata>` |
+| `ReactiveWebSocketServer` | Wraps `HttpListener`. Each connection → `ServerWebSocketAdapter` (extends client). Tracks clients via `ConcurrentDictionary<Guid, Client>` (exposed as `ConnectedClients`: `IReadOnlyDictionary<Guid, Metadata>`) |
 | `Message` (record) | Text (`ReadOnlyMemory<char>`) or binary (`ReadOnlyMemory<byte>`). Factory: `Message.Create(...)` |
 | `Payload` (readonly struct) | Send-queue item. Rents from `ArrayPool<byte>`, returns on `Dispose()` |
 | `Extensions` | C# 14 extension blocks on `IReactiveWebSocketClient` / `IReactiveWebSocketServer`: `.Send()`, `.SendInstant()`, `.TrySend()`, `.BroadcastInstant()`, `.BroadcastAsync()`, `.TryBroadcast()` |
@@ -109,39 +110,14 @@ Base rules: see Anvil C# Conventions. Additional WebSocket.Rx rules:
 - `record` for message types.
 - No XML docs. Code speaks through naming.
 
-## Test conventions
+## Area guides
 
-Base assertion and test philosophy rules: see Anvil Testing conventions.
-WebSocket.Rx-specific patterns:
+Area-specific rules live in `.claude/rules/`. Claude Code loads a file automatically when it reads or
+edits a matching path; every other agent reads the matching file before working in that area.
 
-### Unit tests
-
-- **xUnit v3** — not v2. Uses `Assert`, not FluentAssertions. **NSubstitute** for mocking.
-- **Sync tests:** plain `[Fact]` / `[Theory]` — no `Timeout` (synchronous tests
-  can't be cancelled via `CancellationToken`, so the timeout is ineffective).
-- **Async tests:** `[Fact(Timeout = N)]` with inline millisecond values + pass
-  `TestContext.Current.CancellationToken` through all async call chains.
-  No `DefaultTimeoutMs` constants — use inline values per test:
-  - Unit tests: `5000` default, `10000` for concurrency, `30000` for stress.
-  - Integration tests: `15000` default, `30000` for stress/reconnection.
-
-### Integration tests
-
-- Full client↔server round-trips via `WebSocketTestServer` (in-process).
-- Split by concern: Lifecycle, Connection, Reconnection, Sending, Receiving,
-  Stress, Broadcast, KeepAlive, Encoding, ErrorHandling, Dispose, ResourceLeak.
-- Inherit `ReactiveWebSocketClientTestBase` or `ReactiveWebSocketServerTestBase`.
-- Both projects have `InternalsVisibleTo` access.
-
-### Assertion patterns
-
-- **No `Thread.Sleep`/arbitrary delay for async or reactive state.** Use
-  `WaitForEventAsync`/`WaitUntilAsync`/`WaitForConditionAsync` from
-  `TestBase` — they resolve on the real event/condition with a bounded,
-  descriptive timeout instead of sleeping and hoping.
-- Prefer `Theory`/`InlineData`/`MemberData` for small input/output sweeps;
-  prefer separate named `[Fact]`s when each case needs a large distinct
-  fixture — a readable failure name beats DRY in that case.
+| Working on | Read |
+|------------|------|
+| Unit or integration tests | `testing.md` (xUnit v3 patterns, timeouts, integration test bases, assertion patterns) |
 
 ## Commits & CI
 
@@ -182,7 +158,7 @@ dotnet tool restore && dotnet tool run slopwatch analyze --fail-on warning
 - .NET 10 (`net10.0`), C# 14
 - Central Package Management (`Directory.Packages.props`)
 - R3 (reactive streams)
-- xUnit v3 (`xunit.v3`), NSubstitute
+- xUnit v3 (`xunit.v3.mtp-v2`), NSubstitute
 - BenchmarkDotNet (benchmarks)
 - SourceLink, embedded debug symbols
 - RecyclableMemoryStream, ArrayPool<byte>
